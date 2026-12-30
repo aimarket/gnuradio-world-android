@@ -3,7 +3,7 @@
 /toolchain/
 /emulator/
 /site/
-# also the links site-full and site-starter, which make-site.mjs sets
+# also the links site-full, site-public and site-starter, which make-site.mjs sets
 /site-*
 /dist/
 /recordings/

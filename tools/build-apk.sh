@@ -4,7 +4,10 @@
 # or, with --debug, dist/gnuradio-offline-debug.apk (debuggable, id suffix
 # ".debug", installs next to a release build).
 #
-# Usage: tools/build-apk.sh [--debug]
+# --public packs site-public instead: without the recordings that state no licence,
+# for passing on. The files are then called gnuradio-offline-public.apk and so on.
+#
+# Usage: tools/build-apk.sh [--public] [--debug]
 # Needs: site-full/ already built (tools/make-site.mjs --variant full), JDK 21,
 #        the Android SDK.
 # A release is signed with your own key, which tools/new-key.sh makes once.
@@ -16,17 +19,22 @@ APP_DIR="$ROOT/app"
 ASSETS_SITE="$APP_DIR/radio/src/main/assets/site"
 DIST_DIR="$ROOT/dist"
 
-DEBUG=0
-for a in "$@"; do [ "$a" = "--debug" ] && DEBUG=1; done
+DEBUG=0 PUBLIC=0 NAME=gnuradio-offline SITE_SRC="$ROOT/site-full" MAKE="--variant full"
+for a in "$@"; do
+  case "$a" in
+    --debug) DEBUG=1 ;;
+    --public) PUBLIC=1 NAME=gnuradio-offline-public SITE_SRC="$ROOT/site-public" MAKE="--public" ;;
+    *) echo "unknown option: $a" >&2; exit 2 ;;
+  esac
+done
 
 : "${JAVA_HOME:=/usr/lib/jvm/java-21-zulu-openjdk}"
 : "${ANDROID_HOME:=$HOME/Android/Sdk}"
 export JAVA_HOME ANDROID_HOME
 export PATH="$JAVA_HOME/bin:$PATH"
 
-SITE_SRC="$ROOT/site-full"
 if [ ! -d "$SITE_SRC" ] || [ -z "$(ls -A "$SITE_SRC" 2>/dev/null)" ]; then
-  echo "error: $SITE_SRC is missing. Make it first: node tools/make-site.mjs --variant full" >&2
+  echo "error: $SITE_SRC is missing. Make it first: node tools/make-site.mjs $MAKE" >&2
   exit 1
 fi
 
@@ -46,12 +54,14 @@ if [ "$DEBUG" = 1 ]; then
   APP_CODE="$code" ./gradlew --no-daemon -q :app:assembleDebug
   APK="$APP_DIR/app/build/outputs/apk/debug/app-debug.apk"
   [ -f "$APK" ] || { echo "error: expected APK not found at $APK" >&2; exit 1; }
-  cp "$APK" "$DIST_DIR/gnuradio-offline-debug.apk"
-  echo "built $DIST_DIR/gnuradio-offline-debug.apk (debug, local.gnuradioworld.debug, version code $code)"
+  cp "$APK" "$DIST_DIR/$NAME-debug.apk"
+  echo "built $DIST_DIR/$NAME-debug.apk (debug, local.gnuradioworld.debug, version code $code)"
 else
-  # local.env (not in Git) can say where your key is: KEYS=/some/folder
+  # local.env (not in Git) can say where your key is: KEYS=/some/folder. It sees $PUBLIC (0 or 1),
+  # in case the version for others has a key of its own.
+  export PUBLIC
   # shellcheck disable=SC1091
-  [ -f "$ROOT/local.env" ] && . "$ROOT/local.env"
+  if [ -f "$ROOT/local.env" ]; then . "$ROOT/local.env"; fi
   KEYS="${KEYS:-$HOME/.config/gnuradio-offline}"
   if [ ! -f "$KEYS/release.jks" ] || [ ! -f "$KEYS/keystore.env" ]; then
     echo "error: no signing key at $KEYS -- run tools/new-key.sh once first, or use --debug." >&2
@@ -67,7 +77,7 @@ else
   BT="$ANDROID_HOME/build-tools"
   APKSIGNER="$(ls -d "$BT"/*/ | sort -V | tail -1)apksigner"
   "$APKSIGNER" verify "$APK"
-  cp "$APK" "$DIST_DIR/gnuradio-offline.apk"
-  echo "built $DIST_DIR/gnuradio-offline.apk (release, signed, local.gnuradioworld, version code $code)"
+  cp "$APK" "$DIST_DIR/$NAME.apk"
+  echo "built $DIST_DIR/$NAME.apk (release, signed, local.gnuradioworld, version code $code)"
 fi
 ls -l "$DIST_DIR"

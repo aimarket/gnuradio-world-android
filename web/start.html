@@ -34,7 +34,7 @@
       <p>This is <strong>GNU Radio World</strong> by Marc Lichtman, packed so that it runs on a phone without internet. The app is unofficial: it was not made by GNU Radio World or the GNU Radio project.</p>
       <p id="about-recordings"></p>
       <p id="about-source">Licensed GPL-3.0-or-later. Source: github.com/777arc/gnuradio-world.</p>
-      <p><a href="/LICENSE">Licence</a><a href="/UPSTREAM-SOURCE.txt">Source and changes</a><a href="/app/check.html">Check this phone</a></p>
+      <p><a href="/LICENSE">Licence</a><a href="/UPSTREAM-SOURCE.txt">Source and changes</a><a href="/THIRD-PARTY-LICENSES.txt">Licences of all parts</a><a href="/app/check.html">Check this phone</a></p>
     </div>
   </details>
 </main>
@@ -168,8 +168,8 @@ json('/recordings/index.json', []).then((all) => {
   if (all.length) $('about-recordings').textContent = all.length + ' radio recordings by ' + by.join(', ') + '. The editor shows the author, description and licence of each. Long ones are shortened.';
 });
 fetch('/UPSTREAM-SOURCE.txt').then((r) => r.text()).then((t) => {
-  const commit = /commit (\S+)/.exec(t)?.[1];
-  if (commit) $('about-source').textContent = 'Licensed GPL-3.0-or-later. Source: github.com/777arc/gnuradio-world, commit ' + commit.slice(0, 7) + '.';
+  const commit = /commit (\S+)/.exec(t)?.[1], [, app, version] = /https:\/\/(\S+)\nversion (.+)/.exec(t) ?? [];
+  if (commit) $('about-source').textContent = 'Licensed GPL-3.0-or-later. Source of this app: ' + app + ', version ' + version + '. Source of GNU Radio World: github.com/777arc/gnuradio-world, commit ' + commit.slice(0, 7) + '.';
 }).catch(() => {});
 </script>
 </body>

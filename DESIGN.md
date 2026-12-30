@@ -41,10 +41,13 @@ upstream/ toolchain/ recordings/ pyodide-files/ site-*/ dist/      downloaded or
 
 It assembles what the app serves, from the editor's and the runner's build output, and applies the patches on the way. Two variants:
 
-- `full` (`site-full/`): the app. Everything upstream's own `scripts/assemble-site.mjs` ships, except what only makes sense online: contributing recordings, review pages, search engine files, analytics.
+- `full` (`site-full/`): the app. Everything upstream's own `scripts/assemble-site.mjs` ships, except what only makes sense online: contributing recordings, review pages, search engine files, analytics, the website's privacy policy and terms.
+- `--public` (`site-public/`): `full` for passing on. Without the recordings whose authors state no licence, the examples that play them, and every page or link about those. The list isn't kept by hand: `core:license` in a recording's `.sigmf-meta` decides.
 - `starter` (`site-starter/`): only the eleven starter flowgraphs (`tools/starter.mjs`) and what they load. It is what `tools/export-library.sh` packs for use inside another app (section 8.4).
 
 Recordings and Pyodide are fetched before (`tools/fetch-recordings.mjs`, upstream's `deps/fetch-pyodide.sh`) and served from the app's own origin (`VITE_RECORDINGS_R2_BASE=/recordings` when the editor is built). Nothing may ask another host for anything. A file that is expected and missing is an error with its path, never skipped: a gap would otherwise only show as an empty plot on a phone in airplane mode.
+
+`tools/licenses.mjs` writes `THIRD-PARTY-LICENSES.txt`: the licence of every part, read from the sources the app was built from, and author and licence of every recording. `UPSTREAM-SOURCE.txt` names the commits, so that everyone who has the app can get its source, as the GPL asks.
 
 ## 5. What counts as working
 
@@ -91,8 +94,8 @@ Chrome only starts sound after a touch, so "no gaps" without one means silence. 
 | | GNU Radio Offline | As a library |
 |---|---|---|
 | What | the whole GNU Radio World: editor, all blocks, the examples that work offline | the starter flowgraphs, opened by another Android app |
-| Made by | `tools/build-apk.sh`, with `site-full` | `tools/export-library.sh`, with `site-starter` |
-| File | `dist/gnuradio-offline.apk`, id `local.gnuradioworld` | `dist/library/gnuradio.aar` |
+| Made by | `tools/build-apk.sh`, with `site-full`, or `site-public` with `--public` | `tools/export-library.sh`, with `site-starter` |
+| File | `dist/gnuradio-offline.apk` or `dist/gnuradio-offline-public.apk`, id `local.gnuradioworld` | `dist/library/gnuradio.aar` |
 
 ### 8.2 RadioActivity
 

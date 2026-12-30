@@ -5151,8 +5151,8 @@ const MENUS: TopMenu[] = [
     'sep',
     { label: 'Reset Challenge Progress', run: resetChallengeProgress },
     'sep',
-    { label: 'Privacy Policy', run: () => openLink('/privacy.html') },
-    { label: 'Terms of Service', run: () => openLink('/terms.html') },
+    // Upstream's privacy policy and terms are about its website, which this app never talks to.
+    { label: 'Licenses', run: () => openLink('/THIRD-PARTY-LICENSES.txt') },
   ] },
 ];
 

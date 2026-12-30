@@ -10,6 +10,8 @@
 // (tools/fetch-recordings.mjs, upstream's deps/fetch-pyodide.sh).
 // --variant starter: only the starter flowgraphs (starter.mjs) and what they
 // need of the editor and the runner. For tools/export-library.sh.
+// --public: the full variant for passing on. It leaves out the recordings whose
+// authors state no licence, and the examples that need them.
 //
 // Strict on purpose: a file this script expects and does not find is a
 // thrown Error with the path in it, never a silent skip. The alternative --
@@ -18,11 +20,13 @@
 // file name attached.
 import { readFile, writeFile, mkdir, readdir, stat, lstat, cp, rm, symlink, rename, unlink, realpath } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { join, dirname, relative, extname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import * as patches from './patches/index.mjs';
 import { STARTER_FLOWGRAPHS } from './starter.mjs';
+import { thirdPartyLicences } from './licenses.mjs';
 import { findExampleFlowgraphs } from '../upstream/scripts/example-flowgraphs.mjs';
 
 const TOOLS_DIR = dirname(fileURLToPath(import.meta.url));
@@ -45,12 +49,14 @@ function parseVariant(argv) {
 const VARIANT = parseVariant(process.argv.slice(2));
 if (VARIANT !== 'starter' && VARIANT !== 'full')
   throw new Error(`--variant must be "starter" or "full", got ${JSON.stringify(VARIANT)}`);
+const PUBLIC = process.argv.includes('--public');
+if (PUBLIC && VARIANT !== 'full') throw new Error('--public is for the full variant');
 
 // site/ itself ends up as a symlink to one of these, swapped atomically once
 // a build finishes -- see main(). Never built into in place: a running
 // build-apk.sh or test must never see a half-written one.
 // SITE_NAME=site-x builds beside the others, for trying something out.
-const SITE_NAME = process.env.SITE_NAME ?? `site-${VARIANT}`;
+const SITE_NAME = process.env.SITE_NAME ?? (PUBLIC ? 'site-public' : `site-${VARIANT}`);
 if (!/^site(-[a-zA-Z0-9]+)?$/.test(SITE_NAME)) throw new Error(`SITE_NAME: ${SITE_NAME}`);
 const SITE_LINK = join(ROOT, SITE_NAME);          // what everyone else reads
 let SITE = SITE_LINK;                             // the real build dir in progress; see main()
@@ -123,17 +129,18 @@ const EDITOR_DIST_EXCLUDE_FILES_STARTER = new Set([
 ]);
 
 // --variant full: "everything upstream's own assemble-site.mjs would ship,
-// minus what only makes sense online" -- read as exactly these five things:
-// contribute-a-recording, the triage tool (both only reachable with a live
+// minus what only makes sense online" -- read as exactly these six things:
+// the website's own privacy policy and terms, contribute-a-recording, the triage tool (both only reachable with a live
 // backend to contribute/review against), SEO pages (sitemap/robots/the search
 // knowledge panel), the social-card og:image, and analytics (handled by the
 // strip-analytics patch on index.html, same as starter). Everything else in
 // editor/dist -- cgran, the wiki (every page, not just the manifest), the
-// example gallery, the recording viewer, terms/privacy -- ships as-is.
+// example gallery, the recording viewer -- ships as-is.
 // 'recordings' (plural) holds only triage/, so excluding the whole directory
 // is excluding exactly triage, nothing more (checked by checkFullExclusions()).
 const EDITOR_DIST_EXCLUDE_DIRS_FULL = new Set(['contribute-recording', 'recordings']);
-const EDITOR_DIST_EXCLUDE_FILES_FULL = new Set(['sitemap.xml', 'robots.txt', 'knowledge.json', 'og-image.png']);
+const EDITOR_DIST_EXCLUDE_FILES_FULL = new Set(['sitemap.xml', 'robots.txt', 'knowledge.json', 'og-image.png',
+  'privacy.html', 'terms.html', 'legal.css']);
 
 // --variant full's runner/build copy: every runtime file, the same extension
 // filter upstream's own assemble-site.mjs (walkRuntimeFiles) uses, so a file
@@ -358,7 +365,13 @@ async function copyRunnerBuild() {
 async function copyExampleFlowgraphs() {
   const dest = join(SITE, 'example_flowgraphs');
   await mkdir(dest, { recursive: true });
-  const allFlowgraphs = VARIANT === 'full' ? await findExampleFlowgraphs(EXAMPLES_SRC) : STARTERS;
+  const leftOut = new Set(); // --public: examples whose recording is left out
+  const allFlowgraphs = [];
+  for (const rel of VARIANT === 'full' ? await findExampleFlowgraphs(EXAMPLES_SRC) : STARTERS) {
+    const uses = PUBLIC ? [...(await readFile(join(EXAMPLES_SRC, rel), 'utf8')).matchAll(/^\s+recording: (['"]?)(.+?)\1$/gm)].map(m => m[2]) : [];
+    if (uses.some(key => withoutLicence.has(key))) leftOut.add(rel.replace(/\.grc$/, '')); else allFlowgraphs.push(rel);
+  }
+  if (PUBLIC) console.log(`--public: without ${withoutLicence.size} recordings that state no licence, and ${leftOut.size} examples that need them: ${[...leftOut].join(', ')}`);
   const starterSet = new Set(STARTERS);
   // name the runner (scroll-runner-stage.mjs's injected script) can look up by
   // #example=<name> -- same string gui-heights.json is keyed by, below.
@@ -383,7 +396,7 @@ async function copyExampleFlowgraphs() {
     if (patched.height > 0) heights[exampleName] = patched.height;
     if (patches.textKind(text)) prints[exampleName] = patches.textKind(text);
   }
-  if (allFlowgraphs.some(rel => starterSet.has(rel))) patches.checkStarterFlowgraphs();
+  if (STARTERS.every(rel => allFlowgraphs.includes(rel))) patches.checkStarterFlowgraphs();
   await writeFile(join(dest, 'index.json'), JSON.stringify(allFlowgraphs.slice().sort()));
   await writeFile(join(dest, 'gui-heights.json'), JSON.stringify(heights));
   await writeFile(join(dest, 'titles.json'), JSON.stringify(titles));
@@ -392,7 +405,34 @@ async function copyExampleFlowgraphs() {
   console.log(`gui-heights.json: ${Object.keys(heights).length} of ${allFlowgraphs.length} flowgraphs given an explicit stage height`);
   console.log(`text-output.json: ${Object.keys(prints).length} flowgraphs answer in text`);
   console.log(`titles.json: ${Object.keys(titles).length} of ${allFlowgraphs.length} flowgraphs have a title`);
-  if (VARIANT === 'full') await copyCuratedExamples(dest, new Set(allFlowgraphs.map(f => f.replace(/\.grc$/, ''))));
+  await tidyPages(leftOut);
+  if (VARIANT === 'full') await copyCuratedExamples(dest, new Set(allFlowgraphs.map(f => f.replace(/\.grc$/, ''))), leftOut);
+}
+
+// The plain pages (/cgran/, /examples/<name>/): links to what is not in the app. The website makes its
+// example lists (/examples/, /examples/<group>/) on the server; ours is the start page.
+// With --public also the pages about the examples it leaves out, and the links to them.
+async function tidyPages(leftOut) {
+  if (VARIANT !== 'full') return;
+  const urls = [...leftOut].map(name => `/examples/${name.toLowerCase().replaceAll('_', '-')}/`);
+  for (const url of urls) {
+    must(await exists(join(SITE, url, 'index.html')), `${url} is not a page: how upstream names them has changed`);
+    await rm(join(SITE, url), { recursive: true });
+  }
+  const pages = [];
+  for (const entry of await readdir(SITE, { recursive: true, withFileTypes: true }))
+    if (entry.isFile() && entry.name === 'index.html' && /^(cgran|examples)\b/.test(relative(SITE, entry.parentPath))) pages.push(join(entry.parentPath, entry.name));
+  must(pages.length > 100, `only ${pages.length} pages in cgran/ and examples/`);
+  const there = new Set(pages.map(p => `/${relative(SITE, dirname(p))}/`));
+  for (const path of pages) {
+    let text = await readFile(path, 'utf8');
+    for (const url of urls) text = text.replace(new RegExp(`\\s*<li><a href="${url}"[^]*?</li>`, 'g'), '').replace(new RegExp(`<a [^>]*href="${url}"[^]*?</a>`, 'g'), '');
+    text = text.replace(/<ul[^>]*>\s*<\/ul>/g, '<p>Its examples are not in this version of the app: the authors of the recordings they play state no licence.</p>')
+      .replace(/<a href="\/(privacy|terms)\.html">[^<]*<\/a>/g, '')
+      .replace(/href="(\/examples\/[^"#?]*)"/g, (all, url) => there.has(url) ? all : 'href="/app/start.html"');
+    must(!/(privacy|terms)\.html/.test(text), `${path}: still links to the website's legal pages`);
+    await writeFile(path, text);
+  }
 }
 
 // web/examples-curated.json: the result of tests/examples.mjs (every full-
@@ -406,13 +446,14 @@ async function copyExampleFlowgraphs() {
 const CURATED_EXAMPLES = join(ROOT, 'web', 'examples-curated.json');
 const EXAMPLE_STATES = new Set(['runs', 'needs-usb', 'needs-other', 'broken']);
 
-async function copyCuratedExamples(dest, currentNames) {
+async function copyCuratedExamples(dest, currentNames, leftOut) {
   if (!(await exists(CURATED_EXAMPLES))) {
     console.log(`examples.json: not written -- ${CURATED_EXAMPLES} is missing (run tests/examples.mjs first)`);
     return;
   }
-  const curated = JSON.parse(await readFile(CURATED_EXAMPLES, 'utf8'));
-  must(Array.isArray(curated), `${CURATED_EXAMPLES}: expected a JSON array`);
+  const list = JSON.parse(await readFile(CURATED_EXAMPLES, 'utf8'));
+  must(Array.isArray(list), `${CURATED_EXAMPLES}: expected a JSON array`);
+  const curated = list.filter(e => !leftOut.has(e.name));
   const seen = new Set();
   for (const e of curated) {
     must(typeof e.name === 'string' && typeof e.title === 'string' &&
@@ -463,6 +504,7 @@ async function copyRecording() {
 
   const dest = join(SITE, 'recordings');
   await mkdir(dest, { recursive: true });
+  if (withoutLicence.has(RECORDING.name)) return writeFile(join(dest, 'index.json'), '[]');
   await cp(dataCache, join(dest, `${RECORDING.name}.sigmf-data`));
   await cp(metaCache, join(dest, `${RECORDING.name}.sigmf-meta`));
 
@@ -511,6 +553,14 @@ async function walkRecordingsCache(dir, base = dir) {
   return metas;
 }
 
+// --public: the recordings that may not be passed on, because nobody says that they may.
+const withoutLicence = new Set();
+async function findRecordingsWithoutLicence() {
+  if (!PUBLIC) return;
+  for (const key of await walkRecordingsCache(RECORDINGS_CACHE))
+    if (!JSON.parse(await readFile(join(RECORDINGS_CACHE, `${key}.sigmf-meta`), 'utf8')).global?.['core:license']) withoutLicence.add(key);
+}
+
 async function copyFullRecordings() {
   if (VARIANT !== 'full') return;
   const dest = join(SITE, 'recordings');
@@ -521,6 +571,7 @@ async function copyFullRecordings() {
   const keys = (await walkRecordingsCache(RECORDINGS_CACHE)).sort();
   let added = 0, totalBytes = 0;
   for (const key of keys) {
+    if (withoutLicence.has(key)) continue;
     if (have.has(key)) continue; // the starters' recording -- copyRecording() above already placed it
     const dataSrc = join(RECORDINGS_CACHE, `${key}.sigmf-data`);
     const metaSrc = join(RECORDINGS_CACHE, `${key}.sigmf-meta`);
@@ -597,13 +648,35 @@ async function copyLicence() {
   const src = join(UPSTREAM, 'LICENSE');
   must(await exists(src), `missing ${src}`);
   await cp(src, join(SITE, 'LICENSE'));
+  const { repository } = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8'));
   await writeFile(join(SITE, 'UPSTREAM-SOURCE.txt'),
     'GNU Radio World\n' +
     'https://github.com/777arc/gnuradio-world\n' +
     'commit 510eeab\n' +
     'Licence: GPL-3.0-or-later (see LICENSE)\n' +
-    'Changed for this app: the editor (its frame and gestures on a phone, folder editor/ of this\n' +
-    'project) and the pages of the runner (tools/patches/). The rest is the above build.\n');
+    '\n' +
+    'Changed for this app: the editor (its frame and gestures on a phone, folder editor/) and the\n' +
+    'pages of the runner (tools/patches/). The rest is the above build. The changes, and how to\n' +
+    'build the app from its source:\n' +
+    `${repository.url}\n` +
+    `version ${sourceVersion()}\n`);
+
+  const recordings = [];
+  for (const key of (await walkRecordingsCache(join(SITE, 'recordings'))).sort()) {
+    const g = JSON.parse(await readFile(join(SITE, 'recordings', `${key}.sigmf-meta`), 'utf8')).global;
+    recordings.push({ name: key, author: g['core:author'], licence: g['core:license'] });
+  }
+  const text = thirdPartyLicences({ root: ROOT, pyodide: await exists(join(SITE, 'pyodide')) ? PYODIDE_DIR : null, recordings });
+  await writeFile(join(SITE, 'THIRD-PARTY-LICENSES.txt'), text);
+  console.log(`THIRD-PARTY-LICENSES.txt: ${fmtBytes(Buffer.byteLength(text))}`);
+}
+
+// The commit this build was made from. A build for passing on has to be one that others can get.
+function sourceVersion() {
+  const git = (...args) => { try { return execFileSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return null; } };
+  const commit = git('rev-parse', '--short=10', 'HEAD'), changed = git('status', '--porcelain');
+  if (PUBLIC && (!commit || changed)) console.warn('WARNING: not everything is committed, so this build does not match a published source.');
+  return commit ? commit + (changed ? ' with changes' : '') : 'unknown';
 }
 
 // ---- 9. report what was left out, largest first ------------------------------------
@@ -682,6 +755,7 @@ async function main() {
   SITE = join(ROOT, buildDirName);
   await mkdir(SITE, { recursive: true });
 
+  await findRecordingsWithoutLicence();
   const editorExcluded = await copyEditorShell();
   const { copiedFiles: runnerCopiedFiles } = await copyRunnerBuild();
   await copyExampleFlowgraphs();
@@ -692,7 +766,7 @@ async function main() {
   await copyLicence();
 
   const totalSize = await sizeOf(SITE);
-  console.log(`\n${buildDirName}/ (--variant ${VARIANT}) total: ${fmtBytes(totalSize)}`);
+  console.log(`\n${buildDirName}/ (--variant ${VARIANT}${PUBLIC ? ' --public' : ''}) total: ${fmtBytes(totalSize)}`);
   await reportExcluded(editorExcluded, runnerCopiedFiles);
 
   // Only now, with the build fully written and verified (every must() above
