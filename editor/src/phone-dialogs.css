@@ -1,0 +1,89 @@
+/* Phone fit-and-finish for dialogs, lists and secondary pages -- everything
+   editor.css's own narrow-layout rules (the bottom-sheet .dlg, the palette
+   drawer, the menu bar) do not already cover. Loaded right after editor.css
+   (main.ts), so a rule here of equal specificity wins over one there; nothing
+   here is meant to change the desktop layout, so every rule stays inside the
+   same media query editor.css uses for its own narrow layout.
+
+   editor.css's own narrow layout and this file: the dialog, drawer and menu
+   geometry is editor.css's; this file is what is *inside* a dialog, a list
+   row or a secondary page. */
+@media (max-width:820px), (max-width:1000px) and (max-height:500px) {
+
+  /* ---- palette drawer: full width on an upright phone -------------------
+     editor.css gives the drawer min(88vw,420px) at every narrow width, which
+     on a 360px-wide phone leaves a ~40px strip of canvas showing down its
+     right edge and squeezes the three tab labels together. Sideways
+     a full-width drawer would hide the canvas completely, so this is for
+     upright phones only: told by the width, because the keyboard makes an
+     upright phone as low as one held sideways. */
+  @media (max-width:480px) {
+    #palette { width:100vw; }
+  }
+
+  /* ---- 44px touch targets -----------------------------------------------
+     editor.css's own narrow rules land most dialog controls at 40-41px
+     (.dlgtab, .dlgclose, a text input/select at 16px with 10px padding):
+     close, but under the 44px floor a finger needs. min-height, not more
+     padding, so none of editor.css's own sizing math has to be recomputed. */
+  .dlgtab, .dlgclose, .paltab, .workspace-tab, .rec-action, .ex-link,
+  .code-reload, .gui-designer-actions button, .file-picker button,
+  .code-modal-dlg .dlgfoot button {
+    min-height:44px;
+  }
+  /* A fixed-size icon button (not a padded text button): grow both ways, or
+     min-height alone leaves it 40px wide and 44px tall. */
+  .dlgclose { min-width:44px; }
+  .dlgrow input:not([type=checkbox]):not([type=color]):not([type=file]),
+  .dlgrow select, .dlgrow textarea, .palsearch, .opt-combo select,
+  .opt-combo input, .file-picker input, .color-hex {
+    min-height:44px;
+  }
+  /* The Note block's colour field: a 32px swatch and a 34px Default button,
+     both under the floor. */
+  .dlgrow .color-field input[type=color] { height:44px; }
+  .color-field .color-default { min-height:44px; }
+  /* The Examples drawer's folder rows (34px) and the Recordings drawer's
+     "Filters & sorting" disclosure (27px). */
+  .ex-directory-head, .rec-filter-toggle, summary.rec-group-title {
+    min-height:44px;
+  }
+  /* The "All recordings / Category" breadcrumb: a bare 15px-tall text link. */
+  .rec-crumb { min-height:44px; display:inline-flex; align-items:center; }
+  /* "Reset Challenge Progress" confirmation: a destructive, one-shot action
+     button, 34px tall by default. */
+  .challenge-reset-btn { min-height:44px; }
+  /* A multi-line field (the Note block's text, a Code field) must keep its
+     own larger height rather than being forced down to one line's worth. */
+  .dlgrow textarea { min-height:auto; }
+
+  /* ---- GUI Layout designer: resize handle, and a tile that can be seen
+     whole while being dragged --------------------------------------------
+     14px is a fingertip's own width, let alone something to grab precisely
+     at its corner. A tile keeps clipping its own label (.gui-tile-name
+     already has its own ellipsis), so letting it overflow costs nothing
+     visually except -- deliberately -- a bigger resize corner than the tile
+     under it, which can overlap a neighbour. That trade-off only matters for
+     a tile packed edge-to-edge with another, and a mis-grabbed resize still
+     only resizes *a* tile, never leaves the designer in a broken state. */
+  .gui-tile { overflow:visible; }
+  .gui-tile-resize {
+    width:36px; height:36px;
+    background:linear-gradient(135deg,transparent 60%,#58a6ff 60%);
+  }
+
+  /* ---- GUI Layout designer: reachable when the grid is taller than its
+     scroll box -------------------------------------------------------------
+     editor.css sets touch-action:none on the grid so dragging a tile can
+     never also scroll the page; the trouble is a *touch-start on empty grid
+     background* obeys the same touch-action, so on a short viewport (a phone
+     held sideways, or just a layout with many widgets) a finger can no
+     longer pan .gui-designer-scroll down to reach a tile past the fold.
+     pan-y makes a swipe scroll; holding a tile takes it (its corner at once),
+     see gui-layout-designer.ts. */
+  .gui-designer-grid { touch-action:pan-y; }
+  .gui-tile-resize { touch-action:none; }
+  .gui-tile { -webkit-user-select:none; user-select:none; }
+  .dlg:focus { outline:none; }
+  .live-legend { margin:0 0 14px; }
+}

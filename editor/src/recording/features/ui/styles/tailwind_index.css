@@ -1,0 +1,165 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* The viewer is framed inside the editor and has to read as the same
+   application, so it takes the editor's chrome font -- system-ui at 16px, see
+   editor/src/editor.css -- rather than tailwind's ui-sans-serif default.
+   Two things about how this is written matter:
+     - the size is px on the *body*, never on :root, so every rem-based spacing
+       and width stays put (the sidebar's w-64, and the px offsets in
+       recording-view.tsx that are hand-tuned against it);
+     - it sits outside @layer, because daisyUI hard-codes a font-size on .input,
+       .label-text, .btn, .tab, .menu and .table from the components layer,
+       which any @layer base rule loses to.
+   Only text-bearing elements are named, so the rule stays confined to text:
+   the heroicons SVGs carry their own h- and w- sizing utilities instead of
+   scaling off font-size, so they are unaffected. */
+body,
+button,
+input,
+optgroup,
+select,
+textarea,
+.btn,
+.tab,
+.label-text,
+.menu,
+.table {
+  font-family: system-ui, Arial, sans-serif;
+  font-size: 16px;
+}
+
+@layer base {
+  ul,
+  ol {
+    list-style: revert;
+    margin: revert;
+    padding: revert;
+  }
+
+  /* The editor's own button (editor/index.html): a slate fill with a blue-grey
+     border that brightens on hover, not a filled accent pill. */
+  button {
+    @apply rounded-md border border-secondary bg-neutral text-base-content px-3 py-1
+    transition-[filter,background-color] hover:brightness-[1.15] focus:opacity-[0.85]
+    disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  /* Fields match the editor's dialog inputs: near-black well, light text. */
+  input[type='text'],
+  input[type='number'],
+  input[type='search'],
+  select,
+  textarea,
+  .input,
+  .textarea {
+    @apply bg-field text-base-content border border-line rounded-md;
+  }
+
+  a {
+    @apply text-accent;
+  }
+
+  /* daisyUI menus (the settings dropdowns) are lists of <a>; they are menu
+     entries rather than links, so they keep the ordinary text color. */
+  .menu a {
+    @apply text-base-content;
+  }
+
+  .menu a:hover {
+    @apply bg-selected;
+  }
+
+  /* Headings keep their weight and color but not a size of their own -- there is
+     one text size in this viewer, see the block above the layer. */
+  h1 {
+    @apply text-base-content my-4 font-bold;
+  }
+
+  h2 {
+    @apply text-base-content mt-1 font-semibold;
+  }
+
+  h3,
+  h4,
+  h5 {
+    @apply text-base-content font-semibold;
+  }
+
+  body {
+    @apply text-base-content bg-base-100;
+  }
+
+  td {
+    @apply border-b border-base-content/25;
+  }
+
+  .label-text {
+    @apply !text-base-content font-bold text-center;
+  }
+
+  .repocard {
+    @apply card rounded-xl w-72 m-3 bg-neutral bg-opacity-50 outline-secondary outline-1 outline;
+  }
+
+  .repoimage {
+    @apply h-48 rounded-lg mt-3;
+  }
+
+  .repocardbody {
+    @apply card-body p-3;
+  }
+
+  .repocardbutton {
+    @apply bg-primary opacity-75 text-lg text-base-100 hover:bg-accent hover:opacity-100 rounded-t-none !border-none text-center;
+  }
+
+  .leadership-card-header {
+    @apply w-56 rounded-t-xl p-2 text-center bg-primary text-base-100 font-bold;
+  }
+
+  .leadership-card-body {
+    @apply w-56 bg-base-100 rounded-b-xl p-2 text-center;
+  }
+
+  .slider {
+    @apply relative w-48;
+  }
+
+  .slider-container {
+    @apply h-8 flex items-center justify-center;
+  }
+
+  .slider-left-value {
+    @apply absolute mt-1 left-px;
+  }
+
+  .slider-right-value {
+    @apply absolute mb-10 mt-1 right-px;
+  }
+
+  .slider-track {
+    @apply absolute rounded-sm h-1 bg-base-content z-10 w-full opacity-50;
+  }
+
+  .slider-range {
+    @apply absolute rounded-sm h-1 bg-primary z-20 w-full;
+  }
+
+  .thumb {
+    @apply pointer-events-none absolute h-0 w-48 outline-none appearance-none;
+  }
+
+  .thumb::-webkit-slider-thumb {
+    @apply bg-primary cursor-pointer h-4 w-4 mt-1 pointer-events-auto relative rounded-lg appearance-none;
+  }
+
+  .thumb::-moz-range-thumb {
+    @apply bg-primary cursor-pointer h-4 w-4 mt-1 pointer-events-auto relative rounded-lg appearance-none;
+  }
+
+  code {
+    background-color: rgba(255, 255, 255, 0.2);
+  }
+}

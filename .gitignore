@@ -1,0 +1,35 @@
+# big or generated: rebuilt by the scripts in tools/
+/upstream/
+/toolchain/
+/emulator/
+/site/
+# also the links site-full and site-starter, which make-site.mjs sets
+/site-*
+/dist/
+/recordings/
+/pyodide-files/
+# built by tools/build-editor.sh
+/editor/dist/
+# written by the tests
+/tests/screenshots/
+/tests/examples-results/
+# without a slash at the end: editor/node_modules is a link into upstream/
+node_modules
+build/
+.gradle/
+local.properties
+*.apk
+*.jks
+*.keystore
+keystore.env
+# this computer's own settings, see tools/build-apk.sh
+/local.env
+
+# app/radio's packaged site (DESIGN.md 8.1/8.4): tools/build-apk.sh and
+# tools/export-library.sh copy site-full/site-starter here fresh on every run.
+# Never hand-edit; never let it linger as a source file.
+/app/radio/src/main/assets/site/
+
+# tools/patches/cpp/apply.mjs's staged output, mounted over upstream/ at build
+# time (tools/build-wasm.sh); regenerated from upstream on every build.
+/tools/patches/cpp/.out/

@@ -1,0 +1,1457 @@
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; font-family:system-ui,Arial,sans-serif; color:#e6e9f0; background:#1e2230;
+    /* A phone must not reflow the app's own type, and the shell never scrolls as
+       a page, so a rubber-band drag over it (pull-to-refresh included) is noise. */
+    -webkit-text-size-adjust:100%; overscroll-behavior:none; }
+/* dvh, not vh: a phone's vh is the *largest* viewport, so the console pane would
+   sit under the browser's own toolbar until the reader scrolled it away. */
+#app { --palette-width:460px; --palette-splitter-width:7px; --ai-width:420px;
+    --ai-splitter-width:7px; --ai-toggle-width:40px; display:grid;
+    grid-template-columns:var(--palette-width) var(--palette-splitter-width) minmax(0,1fr)
+      var(--ai-splitter-width) var(--ai-width) var(--ai-toggle-width);
+    grid-template-rows:auto 1fr; height:100vh; height:100dvh; position:relative; }
+/* The narrow layout's drawer affordances; inert in the side-by-side layout. */
+#paletteToggle, #paletteScrim { display:none; }
+/* !important so hiding still wins over inline widths set by splitter drags. */
+#app.hide-palette { --palette-width:0px !important; --palette-splitter-width:0px !important; }
+#app.hide-palette #palette { visibility:hidden; overflow:hidden; }
+#app.hide-palette #paletteSplitter { visibility:hidden; }
+#app.resizing-palette { cursor:col-resize; }
+#app.resizing-palette iframe { pointer-events:none; }
+#app.ai-hidden { --ai-width:0px !important; --ai-splitter-width:0px !important; }
+#app.ai-hidden .ai-dock, #app.ai-hidden .ai-splitter { visibility:hidden; overflow:hidden; }
+#app:not(.ai-hidden) { --ai-toggle-width:0px; }
+#app:not(.ai-hidden) .ai-toggle { display:none; }
+#app.resizing-ai { cursor:col-resize; }
+#app.resizing-ai iframe { pointer-events:none; }
+/* One row: the logo, then the two bars stacked beside it. The bars are the
+   column that grows, so a menu that has to scroll on a narrow screen scrolls
+   within its own row and never pushes the mark off the edge. */
+header { grid-column:1/-1; display:flex; align-items:stretch; background:#181b26; border-bottom:1px solid #333a4d; }
+#headerBars { display:flex; flex-direction:column; flex:1; min-width:0; }
+header .brand { display:flex; align-items:center; flex:none; padding:0 0 0 5px; }
+header .brand a { display:flex; align-items:center; }
+header .brand img { height:60px; width:auto; display:block; }
+header .spacer { flex:1; }
+button { background:#2f3650; color:#e6e9f0; border:1px solid #46507a; border-radius:6px; padding:7px 14px; cursor:pointer; font-size:16px; }
+button.run { background:#2e7d46; border-color:#3fae63; font-weight:600; }
+button:hover { filter:brightness(1.15); }
+/* ---- GRC-style menu bar (mirrors grc/gui/Bars.py MENU_BAR_LIST) ---- */
+#menubar { display:flex; align-items:center; gap:2px; padding:0 10px; height:40px; }
+#menus { display:flex; gap:1px; }
+.menu-top { position:relative; padding:6px 12px; font-size:16px; color:#c3cbe0; border-radius:5px; cursor:pointer; user-select:none; }
+.menu-top:hover, .menu-top.open { background:#2a2f42; color:#fff; }
+.header-link { display:flex; align-items:center; justify-content:center; width:32px; height:32px; margin-left:2px;
+    color:#c3cbe0; border-radius:5px; }
+.header-link:hover { background:#2a2f42; color:#fff; }
+.header-link svg { width:22px; height:22px; fill:currentColor; }
+.menu-drop { position:absolute; top:100%; left:0; z-index:300; min-width:320px; background:#272c3d;
+    border:1px solid #46507a; border-radius:6px; padding:4px 0; box-shadow:0 10px 30px #000a; }
+.menuitem { display:flex; align-items:center; gap:12px; padding:7px 14px 7px 10px; font-size:16px;
+    color:#e6e9f0; cursor:pointer; white-space:nowrap; }
+.menuitem:hover { background:#38415f; }
+.menuitem .mi-check { width:16px; min-width:16px; text-align:center; color:#3fae63; font-size:14px; }
+.menuitem .mi-label { flex:1; }
+.menuitem .mi-key { color:#8b97b8; font-size:16px; font-family:monospace; padding-left:18px; }
+.menuitem.danger { color:#ff7b72; }
+.menuitem.disabled { color:#5c637a; cursor:not-allowed; }
+.menuitem.disabled:hover { background:transparent; }
+.menuitem.disabled .mi-key { color:#4b5266; }
+.menu-sep { height:1px; background:#3a4160; margin:4px 0; }
+/* ---- GRC-style icon toolbar (mirrors TOOLBAR_LIST) ---- */
+#toolbar { display:flex; align-items:center; gap:2px; padding:4px 10px; height:44px;
+    border-top:1px solid #262b3b; overflow-x:auto; }
+.tbtn { display:inline-flex; align-items:center; justify-content:center; min-width:36px; height:34px;
+    padding:0 9px; font-size:18px; line-height:1; background:transparent; border:1px solid transparent;
+    border-radius:5px; color:#c3cbe0; cursor:pointer; }
+.tbtn:hover { background:#2a2f42; border-color:#3a4366; filter:none; }
+.tbtn.disabled { color:#4b5266; cursor:not-allowed; }
+.tbtn.disabled:hover { background:transparent; border-color:transparent; }
+.tsep { width:1px; min-width:1px; height:24px; background:#333a4d; margin:0 5px; }
+/* ---- hover tooltip explaining WASM-unavailable actions ---- */
+#wasmTip { position:fixed; z-index:500; max-width:340px; background:#11141d; color:#dbe2f2;
+    border:1px solid #46507a; border-radius:6px; padding:8px 12px; font:16px/1.45 system-ui,Arial,sans-serif;
+    box-shadow:0 8px 24px #000b; pointer-events:none; }
+#wasmTip[hidden] { display:none; }
+/* ---- Types dialog swatches ---- */
+.type-row { display:flex; align-items:center; gap:14px; padding:6px 2px; font-size:16px; }
+.type-swatch { width:24px; height:17px; border:1px solid #000; border-radius:2px; }
+.err-row { padding:6px 2px; font:16px/1.5 monospace; color:#ffb3ac; border-bottom:1px solid #303548; }
+.modal.about .dlg { width:min(720px,94vw); }
+.about-body { color:#c5cce0; font-size:16px; line-height:1.55; }
+.about-body p { margin:0 0 14px; }
+.about-body p:last-child { margin-bottom:0; }
+.about-body a { color:#fff; }
+.welcome-title { margin:0 0 12px; color:#e6e9f0; font-size:21px; }
+.welcome-lead { color:#e6e9f0; font-weight:600; }
+.welcome-examples { display:grid; gap:11px; margin:0 0 18px; padding-left:24px; }
+.welcome-examples li::marker { color:#7fb4ff; }
+.welcome-examples a { display:block; width:max-content; max-width:100%; font-weight:600; }
+.welcome-examples span { display:block; color:#aeb8d0; }
+/* Contribute-example dialog */
+.contrib-intro { line-height:1.55; font-size:16px; margin-bottom:14px; }
+.contrib-steps { margin:0 0 14px; padding-left:24px; font-size:16px; line-height:1.6; color:#c3cbe0; }
+.contrib-name { display:flex; align-items:center; gap:12px; margin-bottom:7px; }
+.contrib-name label { font-size:16px; color:#9aa7c6; }
+.contrib-name input { flex:1; min-width:0; background:#171a24; color:#e6e9f0; border:1px solid #3a4366;
+    border-radius:5px; padding:7px 10px; font-size:16px; }
+.contrib-path { font:16px/1.5 monospace; color:#8b93ab; word-break:break-all; margin-bottom:10px; }
+.contrib-warn { color:#ffb877; font-size:16px; line-height:1.5; margin-bottom:7px; }
+.contrib-warn[hidden] { display:none; }
+.contrib-copy { width:100%; height:150px; resize:vertical; background:#171a24; color:#c3cbe0;
+    border:1px solid #3a4366; border-radius:5px; padding:7px 10px; font:16px/1.45 monospace; }
+/* WebAssembly modules & debug info dialog */
+.debug-body { font-size:16px; }
+.debug-section { margin-bottom:17px; }
+.debug-h { font-weight:600; color:#c3cbe0; margin:2px 0 7px; border-bottom:1px solid #303548; padding-bottom:4px; }
+.debug-kv { display:flex; gap:12px; padding:3px 0; align-items:baseline; }
+.debug-k { flex:0 0 246px; color:#8b93ab; }
+.debug-v { flex:1; color:#dde7f6; word-break:break-word; }
+.debug-v.mono, .debug-table td.mono { font-family:monospace; font-size:16px; }
+.debug-table { width:100%; border-collapse:collapse; font-size:16px; }
+.debug-table th, .debug-table td { text-align:left; padding:5px 10px; border-bottom:1px solid #303548; }
+.debug-table th { color:#8b93ab; font-weight:600; }
+.debug-table td.num, .debug-table th.num { text-align:right; font-variant-numeric:tabular-nums; }
+.debug-table .state-core { color:#8b93ab; }
+.debug-table .state-loaded { color:#4fc3d6; }
+.debug-table .state-pending { color:#c9903a; }
+.debug-totals { margin-top:10px; font-size:16px; color:#aeb8d0; }
+.debug-totals + .debug-note { margin-top:6px; }
+/* Software Versions dialog (shares the debug dialog's section/table styling) */
+.debug-note { color:#8b93ab; font-size:15px; margin:0 0 8px; }
+.debug-table a { color:#7fb4ff; text-decoration:none; }
+.debug-table a:hover { text-decoration:underline; }
+.debug-table td.ver-detail { color:#8b93ab; }
+.ver-copy { padding:7px 12px; font-size:16px; }
+/* Benchmark Tool dialog */
+.bench-intro { line-height:1.55; color:#c3cbe0; margin-bottom:12px; }
+.bench-warn { color:#ffb877; line-height:1.5; margin-bottom:10px; }
+.bench-warn[hidden] { display:none; }
+.bench-controls { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+.bench-run { padding:7px 14px; font-size:16px; }
+.bench-run:disabled { opacity:.55; cursor:default; filter:none; }
+.bench-status { color:#8b93ab; }
+.bench-tabs { display:flex; gap:4px; padding:4px 5px 0; border-bottom:1px solid #333a4d;
+    margin-bottom:2px; background:#1b1e29; }
+.bench-tab { padding:7px 14px; font-size:16px; color:#aeb8d0;
+    background:linear-gradient(180deg,#f1ecff0d,transparent 75%),#20232f;
+    border:1px solid #3a4052; border-bottom:0; border-radius:2px 2px 0 0; cursor:pointer; }
+.bench-tab:hover { color:#f1ecff; background:#292e3e; border-color:#596174; filter:none; }
+.bench-tab.active { color:#f1ecff; font-weight:600;
+    background:linear-gradient(180deg,#e3f0ff1a,transparent 75%),#282d3b;
+    border-color:#526b91; box-shadow:inset 0 -2px 0 #58a6ff; }
+.bench-tab:focus-visible { outline:2px solid #58a6ff; outline-offset:-2px; }
+.bench-progress { height:8px; border-radius:4px; background:#171a24; border:1px solid #3a4366;
+    overflow:hidden; margin:0 0 12px; }
+.bench-progress[hidden] { display:none; }
+.bench-progress-fill { height:100%; width:0; background:#58a6ff; transition:width .05s linear; }
+.bench-table td:first-child { color:#dde7f6; }
+.bench-table .bench-busy { color:#c9903a; }
+.bench-table .bench-error { color:#ff9b95; }
+/* Help ▸ SDR Receive Speed Test */
+.sdr-speed-body { max-width:780px; }
+.sdr-speed-intro { color:#c3cbe0; line-height:1.55; margin:0 0 4px; }
+.sdr-speed-note { color:#e0c98a; line-height:1.5; margin:0; font-size:12px; }
+.sdr-gauge { position:relative; width:min(100%,500px); margin:0 auto 28px;
+    text-align:center; font-variant-numeric:tabular-nums; }
+.sdr-gauge svg { display:block; width:100%; height:auto; overflow:visible; }
+.sdr-gauge-track, .sdr-gauge-color { fill:none; stroke-width:24; stroke-linecap:round; }
+.sdr-gauge-color { filter:drop-shadow(0 0 7px #4fc3d655); }
+.sdr-gauge-needle { transform:rotate(-90deg); transform-origin:180px 180px;
+    transition:transform .28s cubic-bezier(.2,.8,.2,1); }
+.sdr-gauge-needle line { stroke:#f5f7ff; stroke-width:5; stroke-linecap:round;
+    filter:drop-shadow(0 1px 4px #000); }
+.sdr-gauge-needle circle { fill:#f5f7ff; stroke:#20232f; stroke-width:4; }
+.sdr-gauge-tick { fill:#8490ad; font-size:13px; }
+.sdr-gauge-value { position:absolute; left:0; right:0; bottom:-2px;
+    color:#f5f7ff; font-size:32px; font-weight:700; letter-spacing:-.02em; }
+.sdr-gauge-caption { position:absolute; left:0; right:0; bottom:-22px;
+    color:#8b93ab; font-size:14px; text-transform:uppercase; letter-spacing:.08em; }
+.sdr-speed-form { display:grid;
+    grid-template-columns:minmax(115px,.4fr) minmax(210px,1fr) auto minmax(135px,.45fr);
+    gap:10px; align-items:end; margin:4px 0 14px; }
+.sdr-speed-form.has-pluto-buffer { grid-template-columns:minmax(105px,.35fr)
+    minmax(180px,1fr) auto minmax(120px,.45fr) minmax(130px,.5fr); }
+.sdr-speed-form label { display:flex; flex-direction:column; gap:5px; color:#9da8c3;
+    font-size:14px; }
+.sdr-speed-form select, .sdr-speed-form input, .sdr-speed-form button {
+    min-height:38px; font-size:15px; }
+.sdr-speed-buffer[hidden] { display:none; }
+.sdr-speed-buffer input { width:100%; min-width:0; padding:6px 8px;
+    color:#e6e9f0; background:#171a24; border:1px solid #3a4366; border-radius:5px; }
+.sdr-speed-progress { height:10px; background:#171a24; border:1px solid #3a4366;
+    border-radius:6px; overflow:hidden; }
+.sdr-speed-progress-fill { width:0; height:100%; background:linear-gradient(90deg,#58a6ff,#4fc3d6,#55d17d);
+    transition:width .15s linear; }
+.sdr-speed-controls { display:flex; gap:12px; align-items:center; margin-top:13px; }
+.sdr-speed-run { min-width:150px; padding:8px 15px; font-size:16px; }
+.sdr-speed-status { color:#dce3f5; font-weight:600; }
+.sdr-speed-detail { min-height:24px; margin:8px 0 0 162px; color:#8b93ab;
+    font-variant-numeric:tabular-nums; }
+@media (max-width:700px) {
+  .sdr-speed-form, .sdr-speed-form.has-pluto-buffer { grid-template-columns:1fr; }
+  .sdr-speed-controls { align-items:flex-start; flex-direction:column; }
+  .sdr-speed-detail { margin-left:0; }
+  .sdr-gauge-value { font-size:27px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .sdr-gauge-needle, .sdr-speed-progress-fill { transition:none; }
+}
+/* ---- Graham dock ------------------------------------------------------- */
+.ai-splitter { min-width:0; position:relative; z-index:20; cursor:col-resize;
+    touch-action:none; background:#262b3b; border-left:1px solid #11141d;
+    border-right:1px solid #333a4d; outline:none; }
+.ai-splitter::after { content:''; position:absolute; width:2px; height:42px; border-radius:2px;
+    background:#7783a4; top:50%; left:2px; transform:translateY(-50%); }
+.ai-splitter:hover, .ai-splitter:focus-visible { background:#343b52; }
+.ai-dock { min-width:0; min-height:0; display:grid; grid-template-rows:auto auto minmax(0,1fr) auto;
+    background:#1d2130; border-left:1px solid #333a4d; overflow:hidden; }
+.ai-toggle { grid-row:2; grid-column:-2/-1; min-width:0; width:100%; height:100%; padding:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px;
+    color:#b9c5df; background:#262b3b; border:0; border-left:1px solid #3a4258;
+    border-radius:0; font-size:14px; font-weight:700; letter-spacing:.05em; }
+.ai-toggle:hover, .ai-toggle:focus-visible { color:#fff; background:#343b52; filter:none; }
+.ai-toggle-label { writing-mode:vertical-rl; transform:rotate(180deg); }
+.ai-toggle-icon { font-size:17px; line-height:1; }
+.ai-head { display:flex; align-items:center; gap:8px; min-width:0; padding:10px 10px 8px;
+    border-bottom:1px solid #333a4d; }
+/* Truncates rather than shoving the token counts out of the header when the
+   dock is dragged narrow; the numbers matter more than the full title. */
+.ai-title { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.ai-title > strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ai-name-expansion { display:block; color:#9eabc8; font-size:11px; line-height:1.3; }
+.ai-balance { padding:3px 6px; color:#bce8c5; background:#21362a;
+    border:1px solid #3f6c4c; border-radius:999px; font:12px/1.2 ui-monospace,monospace;
+    white-space:nowrap; cursor:help; }
+.ai-cost { color:#9eabc8; font:12px/1.2 ui-monospace,monospace; cursor:help;
+    white-space:nowrap; }
+.ai-icon { width:30px; height:30px; padding:0; font-size:18px; line-height:1; }
+.ai-onboarding { grid-row:2 / -1; min-height:0; overflow:auto; padding:24px 18px;
+    background:linear-gradient(180deg,#202638 0%,#1d2130 45%); }
+.ai-onboarding[hidden], .ai-transcript[hidden] { display:none; }
+.ai-onboarding h2 { margin:0; color:#f0f4ff; font-size:20px; line-height:1.25; }
+.ai-onboarding > p { margin:8px 0 20px; color:#b7c1d8; line-height:1.45; }
+.ai-onboarding-choices { display:flex; flex-direction:column; gap:12px; }
+.ai-onboarding-choice { width:100%; display:flex; flex-direction:column; align-items:flex-start;
+    gap:7px; padding:15px; color:#dce5f7; background:#272d40; text-align:left;
+    border:1px solid #465170; border-radius:9px; line-height:1.4; }
+.ai-onboarding-choice:hover, .ai-onboarding-choice:focus-visible { background:#303850;
+    border-color:#7085bc; filter:none; }
+.ai-onboarding-choice > strong { color:#f3f6ff; font-size:15px; }
+.ai-onboarding-choice > span:not(.ai-onboarding-action) { color:#b8c3da; }
+.ai-onboarding-action { margin-top:2px; color:#83c3ff; font-weight:700; }
+.ai-history { grid-row:2 / -1; min-height:0; overflow:auto; padding:12px 10px; }
+.ai-history[hidden] { display:none; }
+.ai-history-head { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.ai-history-head > strong { flex:1; color:#f0f4ff; }
+.ai-history-head button { padding:4px 8px; font-size:13px; }
+.ai-history-keep { display:flex; align-items:flex-start; gap:8px; margin:0 0 12px; color:#b7c1d8;
+    font-size:13px; line-height:1.4; }
+.ai-history-keep input { margin-top:3px; }
+.ai-history-list { display:flex; flex-direction:column; gap:6px; }
+.ai-history-empty { margin:12px 0; color:#aeb8d0; }
+.ai-history-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px;
+    border:1px solid #38415a; border-radius:7px; background:#24293a; overflow:hidden; }
+.ai-history-row.current { border-color:#5b7cc4; }
+.ai-history-open { display:flex; flex-direction:column; align-items:flex-start; gap:3px; min-width:0;
+    padding:8px 10px; color:#dce5f7; background:transparent; text-align:left; border:0; border-radius:0; }
+.ai-history-open:hover, .ai-history-open:focus-visible { background:#2c3348; filter:none; }
+.ai-history-open > strong { width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    color:#f3f6ff; }
+.ai-history-open > span { color:#9fabc6; font-size:12px; }
+.ai-history-delete { align-self:stretch; padding:0 10px; color:#9fabc6; background:transparent;
+    border:0; border-left:1px solid #38415a; border-radius:0; font-size:16px; }
+.ai-history-delete:hover, .ai-history-delete:focus-visible { color:#ff9b95; background:#2c3348; filter:none; }
+.ai-history-actions { display:flex; gap:8px; margin-top:12px; }
+.ai-controls { padding:8px 10px; border-bottom:1px solid #303548; }
+.ai-connection { display:flex; align-items:center; justify-content:space-between; gap:8px;
+    margin-bottom:7px; }
+.ai-boundary { color:#a9d8b4; font-size:12px; }
+.ai-boundary::before { content:'●'; margin-right:5px; color:#53c878; }
+.ai-disconnect { padding:3px 7px; color:#c4ccdd; background:transparent; font-size:12px; }
+.ai-model, .ai-provider { width:100%; min-width:0; padding:7px; color:#e6e9f0; background:#262c3d;
+    border:1px solid #46507a; border-radius:5px; }
+.ai-provider { margin-bottom:7px; }
+.ai-transcript { min-height:0; overflow:auto; padding:12px 10px; display:flex;
+    flex-direction:column; gap:10px; }
+/* flex:none on every direct child .ai-transcript appends (message bubbles, tool
+   rows, authorization prompts) — a flex column's items default to
+   flex-shrink:1 with min-height:auto, so once enough of them piled up to
+   exceed .ai-transcript's height, Chromium shrank every one towards zero
+   instead of leaving their content size alone and letting overflow:auto
+   scroll. .ai-diff is exempt: it nests inside .ai-message rather than
+   .ai-transcript directly, so it is never itself a flex item. */
+.ai-message, .ai-tool, .ai-gesture { flex:none; }
+.ai-message { border:1px solid #38415a; border-radius:8px; padding:9px 10px; background:#24293a; }
+.ai-message.user { background:#25334a; border-color:#40577b; }
+.ai-message.status { color:#aeb8d0; background:#202532; }
+.ai-role { margin-bottom:5px; color:#91a5d0; font-size:12px; font-weight:700;
+    text-transform:uppercase; letter-spacing:.04em; }
+.ai-message-body { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.45; }
+.ai-tool, .ai-diff { border:1px solid #394058; border-radius:6px; background:#1b1f2c; overflow:hidden; }
+/* display:block, not the default list-item: a list-item flex/grid child
+   collapses to near-zero block size in Chromium, which is how these were
+   clipping to hairlines once dozens piled up in .ai-transcript's flex column. */
+.ai-tool summary, .ai-diff summary { display:block; list-style:none; padding:7px 9px 7px 22px;
+    position:relative; cursor:pointer; color:#bac6df; }
+.ai-tool summary::-webkit-details-marker, .ai-diff summary::-webkit-details-marker { display:none; }
+.ai-tool summary::before, .ai-diff summary::before { content:'▸'; position:absolute; left:9px;
+    color:#7783a4; }
+.ai-tool[open] summary::before, .ai-diff[open] summary::before { content:'▾'; }
+.ai-tool pre { margin:0; padding:8px 9px; overflow:auto; max-height:220px; white-space:pre-wrap;
+    color:#aeb8d0; background:#171a25; font-size:12px; }
+.ai-tool pre.error { color:#ff9b95; }
+/* The screenshot capture_plots sent to the model, shown so the user can check a
+   conclusion drawn from a picture against the picture. */
+.ai-tool img.ai-tool-image { display:block; width:100%; height:auto; cursor:zoom-in;
+    border-top:1px solid #394058; background:#fff; }
+.ai-diff { margin-top:9px; }
+.ai-diff ul { margin:4px 12px 10px; padding-left:20px; color:#cbd5e9; font-size:13px; }
+.ai-diff button { margin:0 9px 9px; padding:5px 9px; font-size:13px; }
+.ai-compose { padding:10px; border-top:1px solid #333a4d; }
+.ai-prompt { width:100%; resize:vertical; min-height:70px; max-height:220px; padding:8px;
+    color:#eef2fa; background:#171b27; border:1px solid #46507a; border-radius:6px;
+    font:14px/1.4 system-ui,sans-serif; }
+.ai-compose-buttons { display:flex; justify-content:flex-end; gap:8px; margin-top:7px; }
+.ai-compose-buttons button { padding:6px 12px; font-size:14px; }
+.ai-gesture { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center;
+    border:1px solid #a36d27; border-radius:7px; padding:10px; background:#3a2c1c; }
+.ai-gesture > button:last-child { grid-column:2; }
+.ai-gesture > div > div { margin-top:3px; color:#e8cfad; font-size:13px; }
+.ai-trust, .ai-data-boundary { margin:4px 0 12px; padding:10px 12px; border:1px solid #3e4a66;
+    border-radius:7px; background:#1b2030; }
+.ai-trust strong, .ai-data-boundary strong { color:#dce7fa; }
+.ai-trust p, .ai-data-boundary p { margin:6px 0 0; line-height:1.45; color:#cbd5e9; }
+.ai-trust-links { display:flex; flex-wrap:wrap; gap:7px 14px; margin:3px 0 14px; }
+.ai-trust-links a { color:#72b7ff; }
+.ai-manual-key { margin-top:12px; border-top:1px solid #394159; padding-top:10px; }
+.ai-manual-key summary { color:#aebbd4; cursor:pointer; }
+.ai-connect-status { min-height:1.2em; margin:8px 0 0; color:#e5b86f; }
+.ai-key-label { display:grid; gap:6px; margin:12px 0; }
+.ai-key { width:100%; padding:8px; color:#e6e9f0; background:#181c28;
+    border:1px solid #46507a; border-radius:5px; }
+.ai-consent { display:flex; align-items:flex-start; gap:7px; margin:10px 0 16px; line-height:1.4; }
+.ai-consent[hidden] { display:none; }
+#workspace.run-stale #runStatus { color:#f0b866; }
+#palette { min-height:0; background:#20232f; overflow:auto; }
+/* Vertical splitter between the palette and the workspace */
+#paletteSplitter { min-width:0; position:relative; z-index:20; cursor:col-resize;
+    touch-action:none; background:#262b3b; border-left:1px solid #333a4d;
+    border-right:1px solid #11141d; outline:none; }
+#paletteSplitter::after { content:''; position:absolute; width:2px; height:42px; border-radius:2px;
+    background:#7783a4; top:50%; left:2px; transform:translateY(-50%); }
+#paletteSplitter:hover, #paletteSplitter:focus-visible { background:#343b52; }
+#paletteSplitter:hover::after, #paletteSplitter:focus-visible::after { background:#b9c5e3; }
+/* tabs | panels | splitter | console collapse bar | console. The bar is
+   display:none outside the narrow layout, so its track collapses to zero. */
+#workspace { min-width:0; min-height:0; display:grid;
+    grid-template-rows:auto minmax(0,1fr) auto auto auto; overflow:hidden; }
+#consoleToggle { display:none; }
+/* Horizontal splitter between the workspace panels and the console pane */
+#consoleSplitter { height:7px; position:relative; z-index:20; cursor:row-resize;
+    touch-action:none; background:#262b3b; border-top:1px solid #333a4d;
+    border-bottom:1px solid #11141d; outline:none; }
+#consoleSplitter::after { content:''; position:absolute; height:2px; width:42px; border-radius:2px;
+    background:#7783a4; left:50%; top:2px; transform:translateX(-50%); }
+#consoleSplitter:hover, #consoleSplitter:focus-visible { background:#343b52; }
+#consoleSplitter:hover::after, #consoleSplitter:focus-visible::after { background:#b9c5e3; }
+#app.resizing-console { cursor:row-resize; }
+#app.resizing-console iframe { pointer-events:none; }
+#workspaceTabs { display:flex; flex:none; gap:4px; padding:4px 5px 0; background:#1b1e29;
+    border-bottom:1px solid #333a4d; overflow-x:auto; scrollbar-width:thin; }
+.workspace-tab { display:flex; flex:none; align-items:center; justify-content:center; gap:6px;
+    padding:9px 12px; font-size:16px; color:#aeb8d0;
+    background:linear-gradient(180deg,#f1ecff0d,transparent 75%),#20232f;
+    border:1px solid #3a4052; border-bottom:0; border-radius:2px 2px 0 0; cursor:pointer; }
+.workspace-tab-label { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:220px; }
+.workspace-tab:hover { background:#292e3e; color:#f1ecff; border-color:#596174; filter:none; }
+.workspace-tab.active { color:#f1ecff; font-weight:600;
+    background:linear-gradient(180deg,#e3f0ff1a,transparent 75%),#282d3b;
+    border-color:#526b91; box-shadow:inset 0 -2px 0 #58a6ff; }
+.workspace-tab:focus-visible { outline:2px solid #58a6ff; outline-offset:-2px; }
+/* A recording tab and its close button are siblings styled as one tab: a button
+   cannot contain another button, and the × has to be clickable on its own. */
+.workspace-tab-group { display:flex; flex:none;
+    background:linear-gradient(180deg,#f1ecff0d,transparent 75%),#20232f;
+    border:1px solid #3a4052; border-bottom:0; border-radius:2px 2px 0 0; overflow:hidden; }
+.workspace-tab-group:hover { background:#292e3e; border-color:#596174; }
+.workspace-tab-group .workspace-tab { background:transparent; border:0; border-radius:0; }
+.workspace-tab-group .workspace-tab:hover { background:transparent; }
+.workspace-tab-group:has(.workspace-tab.active) {
+    background:linear-gradient(180deg,#e3f0ff1a,transparent 75%),#282d3b;
+    border-color:#526b91; box-shadow:inset 0 -2px 0 #58a6ff; }
+.workspace-tab-group .workspace-tab.active { background:transparent; border:0; box-shadow:none; }
+.workspace-tab-group .workspace-tab:focus-visible { outline-offset:-3px; }
+.workspace-tab-close { flex:none; padding:0 10px 0 0; font-size:17px; line-height:1;
+    color:#7f8bab; background:transparent; border:0; border-radius:0; cursor:pointer; }
+.workspace-tab-close:hover { color:#ff9b95; background:transparent; filter:none; }
+.workspace-tab-close:focus-visible { outline:2px solid #58a6ff; outline-offset:-2px; }
+.workspace-tab-close[hidden] { display:none; }
+/* The challenge chip: `🎯 Tone Control · 2/3`, in the workspace tab bar so it is
+   visible from the canvas and from the running QT GUI alike. `order` keeps it at
+   the far right as recording tabs are appended after it. */
+.challenge-chip { order:999; margin-left:auto; align-self:center; flex:none;
+    padding:5px 11px; margin-bottom:4px; font-size:15px; color:#cfe6d8;
+    background:#243a2c; border:1px solid #3fae63; border-radius:999px;
+    white-space:nowrap; }
+.challenge-chip.complete { color:#0f2b18; background:#7ee0a0; border-color:#7ee0a0;
+    font-weight:600; }
+/* The pass announcement. Fixed rather than in a tab, for the same reason the
+   chip is in the tab bar: the moment it fires, the reader is usually looking at
+   the running flowgraph. */
+.challenge-banner { position:fixed; right:18px; bottom:18px; z-index:60;
+    display:flex; align-items:flex-start; gap:10px; max-width:min(420px,90vw);
+    padding:12px 12px 12px 15px; font-size:16px; line-height:1.4;
+    color:#0f2b18; background:#7ee0a0; border:1px solid #4bbd77; border-radius:8px;
+    box-shadow:0 6px 20px #0006; }
+.challenge-banner[hidden] { display:none; }
+.challenge-banner-text { flex:1; }
+.challenge-banner-close { flex:none; padding:0 4px; font-size:16px; line-height:1.2;
+    color:#0f2b18; background:transparent; border:0; cursor:pointer; }
+.challenge-banner-close:hover { filter:none; color:#000; }
+#runIndicator { width:8px; height:8px; border-radius:50%; background:#3fae63;
+    box-shadow:0 0 0 2px #3fae6333; opacity:0; transform:scale(.7); transition:.15s; }
+#workspace.running #runIndicator { opacity:1; transform:scale(1); animation:run-pulse 1.7s ease-in-out infinite; }
+@keyframes run-pulse {
+  50% { box-shadow:0 0 0 5px #3fae6300; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #workspace.running #runIndicator { animation:none; }
+}
+#workspaceContent { min-width:0; min-height:0; position:relative; overflow:hidden; }
+.workspace-panel { position:absolute; inset:0; min-width:0; min-height:0; }
+.workspace-panel[hidden] { display:none; }
+/* ---- embedded layout (?embed=1): #workspaceContent alone ----
+   What another site frames: the canvas and the QT GUI, without the chrome that
+   belongs to the application rather than to the flowgraph. display:none, not
+   visibility, so every hidden row and column collapses its grid track — and on
+   the app's own two grids, whose rules are restated here for the one item each
+   is left with. Specificity beats the narrow-layout media query below, which
+   brings ☰ and the console bar back on a phone; an embed has neither a palette
+   nor a console to reach. */
+#app.embedded header, #app.embedded #palette, #app.embedded #paletteSplitter,
+#app.embedded #paletteScrim, #app.embedded #paletteToggle, #app.embedded #workspaceTabs,
+#app.embedded #consoleSplitter, #app.embedded #consoleToggle, #app.embedded #log,
+#app.embedded #runBar, #app.embedded .ai-splitter, #app.embedded .ai-dock,
+#app.embedded .ai-toggle { display:none; }
+#app.embedded { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); }
+#app.embedded #workspace { grid-template-rows:minmax(0,1fr); }
+/* ?no_scroll=1: a host that would rather clip an oversized flowgraph at the
+   frame edge than show scrollbars over it. Only #canvasScroll needs this —
+   every other embed panel is already overflow:hidden. */
+#app.embedded.embed-no-scroll #canvasScroll { overflow:hidden; }
+/* Over the panels rather than above them: the embed is framed at whatever size
+   the host page gives it, and a bar of its own would eat that. The row spans the
+   frame so Run can sit in the middle of it with the way out in the corner, and
+   passes pointer events through everywhere the two controls are not — otherwise
+   it would be a strip of dead canvas across the top. */
+.embed-controls { position:absolute; z-index:40; top:10px; left:10px; right:10px;
+    display:grid; grid-template-columns:1fr auto 1fr; align-items:start; gap:8px;
+    pointer-events:none; }
+.embed-controls > * { pointer-events:auto; }
+.embed-run { grid-column:2; justify-self:center; }
+/* The corner: the way out, with the zoom pair beside it. One grid item rather
+   than two, so the row keeps the three columns Run is centred in. */
+.embed-corner { grid-column:3; justify-self:end; display:flex; align-items:start; gap:8px; }
+.embed-open { flex:none; }
+.embed-controls[hidden] { display:none; }
+.embed-run, .embed-open { padding:8px 16px; font-size:16px; font-weight:600;
+    box-shadow:0 4px 14px #0007; }
+/* Bare glyphs — no chrome of their own, unlike Run and the way out beside them.
+   They are only ever over the canvas, which is light, so the dark colour here
+   replaces the light one the base button rule gives every other button in the
+   app; the padding stays, since it is the hit target. Hidden while the QT GUI
+   pane is the one on screen — there is no canvas under it to zoom. */
+.embed-zoom { display:flex; flex:none; gap:2px; }
+.embed-zoom[hidden] { display:none; }
+.embed-zoom button { display:inline-flex; align-items:center; justify-content:center;
+    min-width:42px; padding:8px 10px; font-size:16px; font-weight:600;
+    color:#3a4160; background:transparent; border:1px solid transparent; box-shadow:none; }
+.embed-zoom button:hover { color:#11141d; filter:none; }
+.embed-zoom button:disabled { color:#a8adbe; cursor:not-allowed; filter:none; }
+.embed-run { background:#2e7d46e6; border-color:#3fae63; }
+.embed-run.running { background:#8a3232e6; border-color:#c9564f; }
+.embed-run.failed { background:#6b5320e6; border-color:#c9903a; }
+/* A link, so it carries none of the button element's styling. */
+.embed-open { display:inline-flex; align-items:center; gap:5px; white-space:nowrap;
+    background:#2f3650e6; color:#e6e9f0; border:1px solid #46507a; border-radius:6px;
+    text-decoration:none; }
+.embed-open:hover, .embed-open:focus-visible { filter:brightness(1.15); }
+.embed-open-short { display:none; }
+/* ?no_controls=1's lone Run control: styled to match .blk rect.body exactly
+   (colors kept in step by hand — this is a button, not a canvas node, so it
+   can't share the selector) with a play triangle standing in for a title.
+   position:absolute over #workspaceContent, outside the canvas's own
+   scroll/zoom transform, so it stays pinned to the corner of the frame no
+   matter where the reader has scrolled or zoomed the flowgraph underneath it. */
+.embed-play-corner { position:absolute; z-index:40; top:10px; right:10px;
+    display:flex; gap:8px; }
+.embed-play-corner[hidden] { display:none; }
+.embed-play-block { display:block; padding:0; border:0; background:transparent; cursor:pointer; }
+.embed-play-block svg { display:block; width:35px; height:30px; }
+.embed-play-block rect.body { fill:#f1ecff; stroke:#616161; stroke-width:1; }
+.embed-play-block:hover rect.body { fill:#e6ddff; }
+.embed-play-block .icon-play, .embed-play-block .icon-stop,
+.embed-play-block .icon-open { fill:none; stroke:#111;
+    stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+.embed-play-block .icon-stop { display:none; }
+/* running: the same fill/border a selected block gets on the canvas. */
+.embed-play-block.running rect.body { fill:#e3f0ff; stroke:#1a63c4; stroke-width:2; }
+.embed-play-block.running .icon-play { display:none; }
+.embed-play-block.running .icon-stop { display:block; }
+/* failed: the same fill/border a block with no valid definition gets. */
+.embed-play-block.failed rect.body { fill:#fff2f2; stroke:#ff0000; stroke-width:2; }
+/* Recording tabs (one embedded recording view per File Source).
+   Inactive ones are hidden with visibility, not display:none: collapsing an
+   iframe to zero size resizes the window the viewer measures its spectrogram
+   against, and it would come back sized for nothing. */
+.recording-pane { display:flex; flex-direction:column; overflow:hidden; background:#20232f; }
+.recording-pane:not(.active) { visibility:hidden; }
+.rec-pane-note { flex:none; padding:7px 14px; font-size:16px; color:#c9903a;
+    background:#221f18; border-bottom:1px solid #333a4d; }
+.rec-pane-status { flex:none; padding:17px; font-size:16px; color:#9aa7c6; }
+.rec-pane-status code { font-family:monospace; color:#c3cbe0; }
+.rec-pane-frame { min-height:0; flex:1; display:block; width:100%; border:0; background:#20232f; }
+/* Palette tabs (Blocks / Example Flowgraphs / Recordings) */
+#palette { display:flex; flex-direction:column; overflow:hidden; }
+.paltabs { display:flex; flex:none; gap:3px; padding:4px 4px 0; background:#1b1e29;
+    border-bottom:1px solid #333a4d; overflow-x:auto; scrollbar-width:thin; }
+.paltab { flex:none; padding:9px 12px; font-size:16px; text-align:center; color:#aeb8d0;
+    background:linear-gradient(180deg,#f1ecff0d,transparent 75%),#20232f;
+    border:1px solid #3a4052; border-bottom:0; border-radius:2px 2px 0 0; cursor:pointer; }
+.paltab:hover { background:#292e3e; color:#f1ecff; border-color:#596174; filter:none; }
+.paltab.active { color:#f1ecff; font-weight:600;
+    background:linear-gradient(180deg,#e3f0ff1a,transparent 75%),#282d3b;
+    border-color:#526b91; box-shadow:inset 0 -2px 0 #58a6ff; }
+.paltab:focus-visible { outline:2px solid #58a6ff; outline-offset:-2px; }
+.paltab-panel { min-height:0; flex:1; display:flex; flex-direction:column; overflow:auto; }
+.paltab-panel[hidden] { display:none; }
+/* Example flowgraph list */
+.ex-list { padding:10px; display:flex; flex-direction:column; gap:7px; }
+/* the copy-link button overlays the example button, so they are siblings */
+.ex-row { position:relative; }
+/* An anchor to the example's own page under /examples/, styled as the card it
+   has always looked like: font and text-align no longer come from the generic
+   button rule, and the underline has to go. */
+.ex-item { text-align:left; background:#242a3b; border:1px solid #333a4d; border-radius:6px;
+    padding:8px 36px 8px 13px; cursor:pointer; color:#dce3f5; display:block; width:100%;
+    font:inherit; text-decoration:none; }
+.ex-item:hover { background:#2c3448; border-color:#46507a; filter:none; }
+/* An example whose .grc would not parse: nothing to load and no page to visit. */
+.ex-item.disabled { cursor:not-allowed; color:#5c637a; }
+.ex-item.disabled:hover { background:#242a3b; border-color:#333a4d; }
+/* A challenge whose prerequisite has not been passed. Dimmed rather than
+   removed -- the reader should see what is coming -- and the row's title
+   attribute says which challenge unlocks it. The lock is palette-only: the
+   anchor still points at the example's own page, which opens normally. */
+.ex-item.locked { color:#69708a; }
+.ex-item.locked .ex-title, .ex-item.locked .ex-desc, .ex-item.locked .ex-author {
+    color:inherit; }
+.ex-item.locked:hover { background:#262c3e; border-color:#3b4262; }
+/* The ✅ / ▶ / 🔒 before a challenge's title. Drawn in CSS rather than as an
+   element, so `.ex-title` still holds exactly the example's title -- and it is
+   decoration either way: the same fact is in the row's title attribute in
+   words, which is what a screen reader reads. */
+.ex-item[data-challenge] .ex-title::before { margin-right:6px; }
+.ex-item[data-challenge="passed"] .ex-title::before { content:'\2705'; }
+.ex-item[data-challenge="unlocked"] .ex-title::before { content:'\25B6'; }
+.ex-item[data-challenge="locked"] .ex-title::before { content:'\1F512'; }
+/* the classes set display:block, which would otherwise beat the UA [hidden] rule */
+.ex-item[hidden], .ex-row[hidden] { display:none; }
+.ex-directory[hidden] { display:none; }
+/* Collapsible example folder. Its own rules since the recordings tab, which
+   these once shared, is a flat grouped catalog now. */
+.ex-directory { background:#202535; border:1px solid #333a4d; border-radius:6px;
+    overflow:hidden; }
+.ex-directory-head { display:flex; align-items:center; gap:8px; padding:6px 11px;
+    color:#c3cbe0; cursor:pointer; user-select:none; list-style:none; }
+.ex-directory-head::-webkit-details-marker { display:none; }
+.ex-directory-head::before { content:'\25B8'; width:15px; color:#95a2c2;
+    font-size:17px; line-height:1; }
+.ex-directory[open] > .ex-directory-head::before { content:'\25BE'; }
+.ex-directory-head:hover { background:#2a2f42; color:#e6e9f0; }
+.ex-directory-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap; font-size:16px; font-weight:600; }
+.ex-directory-count { flex:none; color:#7f8bab; font-size:16px; font-weight:400; }
+.ex-directory-contents { display:flex; flex-direction:column; gap:7px; padding:1px 10px 8px 22px;
+    border-left:1px solid #333a4d; }
+/* faint until the row is hovered, but never invisible — it is the only place
+   the per-example link is offered */
+.ex-link { position:absolute; top:6px; right:6px; padding:3px 5px; font-size:14px; line-height:1;
+    background:transparent; border:1px solid transparent; border-radius:4px; cursor:pointer;
+    opacity:.35; transition:opacity .12s; }
+.ex-row:hover .ex-link, .ex-link:focus-visible { opacity:.85; }
+.ex-link:hover { opacity:1; background:#39415a; border-color:#46507a; filter:none; }
+.ex-title { font-size:16px; font-weight:600; color:#e6e9f0; }
+.ex-author { font-size:16px; color:#8b96b5; margin-top:1px; font-style:italic; }
+.ex-desc { font-size:16px; color:#9aa7c6; margin-top:2px; line-height:1.35; }
+.ex-meta { font-size:16px; color:#6b768f; margin-top:3px; }
+.ex-empty { padding:20px 14px; font-size:16px; color:#7f8bab; line-height:1.5; }
+/* "Show Examples" filter banner (block-filtered example list) */
+.ex-filter { flex:none; display:flex; align-items:center; gap:10px; margin:10px 10px 0;
+    padding:8px 11px; background:#243a2c; border:1px solid #3fae63; border-radius:6px; }
+.ex-filter[hidden] { display:none; }
+.ex-filter-text { flex:1; font-size:16px; color:#cfe6d8; line-height:1.4; }
+.ex-filter-clear { flex:none; font-size:16px; padding:5px 10px; border-radius:4px;
+    background:#2f4d3a; color:#e6f2ea; border:1px solid #3fae63; cursor:pointer; }
+.ex-filter-clear:hover { background:#3a6048; filter:none; }
+/* SigMF recording catalog. Its sticky header owns discovery controls while only
+   compact rows scroll; full metadata and downloads stay behind More. */
+.rec-filter-toggle { display:flex; align-items:center; gap:6px; width:100%; margin-top:8px;
+    padding:5px 7px; background:transparent; color:#9aa7c6; border:1px solid #333a4d;
+    border-radius:4px; font-size:13px; text-align:left; cursor:pointer; }
+.rec-filter-toggle:hover { background:#242a3b; color:#dce3f5; filter:none; }
+.rec-filter-caret { width:10px; color:#7f8bab; font-size:11px; line-height:1; }
+.rec-filter-badge { margin-left:auto; padding:0 6px; color:#cfe0ff; background:#2f3d5e;
+    border-radius:999px; font-size:12px; }
+.rec-filter-badge[hidden] { display:none; }
+.rec-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px 8px;
+    margin-top:8px; }
+.rec-controls[hidden] { display:none; }
+.rec-control { display:flex; flex-direction:column; gap:2px; min-width:0; color:#7f8bab;
+    font-size:13px; }
+.rec-control select { width:100%; min-width:0; padding:5px 7px; background:#171a24; color:#dce3f5;
+    border:1px solid #3a4366; border-radius:4px; font-size:14px; outline:none; }
+.rec-check { display:flex; align-items:center; gap:6px; padding:5px 7px; color:#c3cbe0;
+    grid-column:1/-1; border:1px solid #333a4d; border-radius:4px; font-size:14px;
+    cursor:pointer; }
+.rec-check input { margin:0; accent-color:#58a6ff; }
+.rec-catalog-status { display:flex; align-items:center; justify-content:space-between; gap:8px;
+    margin-top:8px; color:#7f8bab; font-size:13px; }
+.rec-clear { padding:0; color:#8fb6ff; background:transparent; border:0; font-size:13px;
+    cursor:pointer; }
+.rec-clear:hover { color:#b9d1ff; filter:none; }
+.rec-clear[hidden] { display:none; }
+.rec-body { padding:10px; display:flex; flex-direction:column; gap:14px; }
+/* One grid serves both surfaces. In the 460px palette it resolves to a single
+   column and reads exactly as the old list did; dragging the splitter wider (or
+   hosting the same component on a full-width surface) turns it into a gallery
+   with no second implementation to keep in step. */
+.rec-grid { display:grid; gap:8px; min-width:0;
+    grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); }
+.rec-group { min-width:0; }
+.rec-group-title { display:flex; align-items:baseline; gap:8px;
+    margin:0; padding:3px 3px 4px; color:#c3cbe0; border-bottom:1px solid #333a4d;
+    font-size:15px; font-weight:600; cursor:pointer; list-style:none; }
+.rec-group-title::-webkit-details-marker { display:none; }
+.rec-group-title:hover { color:#e6e9f0; }
+.rec-group-caret { width:10px; flex:none; color:#7f8bab; font-size:11px; line-height:1; }
+.rec-group-caret::before { content:'\25B8'; }
+.rec-group[open] > .rec-group-title > .rec-group-caret::before { content:'\25BE'; }
+.rec-group-name { flex:1; min-width:0; }
+.rec-group-title > span:last-child { flex:none; color:#7f8bab; font-size:13px;
+    font-weight:400; font-variant-numeric:tabular-nums; }
+.rec-group-contents { display:flex; flex-direction:column; gap:8px; padding-top:8px; }
+
+/* ---- the category landing ---- */
+.rec-tiles { display:grid; gap:8px; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); }
+.rec-contribute { margin:14px 2px 4px; color:#9aa7c6; font-size:13px; }
+.rec-contribute a { color:#8fb6ff; }
+.rec-tile { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 8px;
+    padding:10px 12px; text-align:left; color:#dce3f5; background:#242a3b;
+    border:1px solid #333a4d; border-radius:6px; cursor:pointer; }
+.rec-tile:hover, .rec-tile:focus-visible { background:#282f42; border-color:#46507a;
+    filter:none; }
+.rec-tile-name { color:#e6e9f0; font-size:15px; font-weight:600; min-width:0; }
+.rec-tile-count { grid-column:2; grid-row:1; align-self:start; padding:0 7px;
+    color:#cfe0ff; background:#2f3d5e; border-radius:999px; font-size:12px;
+    line-height:19px; font-variant-numeric:tabular-nums; }
+.rec-tile-blurb { grid-column:1/-1; color:#9aa7c6; font-size:13px; line-height:1.35; }
+.rec-tile-inside { grid-column:1/-1; margin-top:3px; overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap; color:#7f8bab; font-size:12px; }
+.rec-tile-unsorted { border-style:dashed; }
+
+/* ---- breadcrumb and refine chips ---- */
+.rec-crumbs { display:flex; align-items:center; gap:6px; margin-top:8px; font-size:13px; }
+.rec-crumbs[hidden] { display:none; }
+.rec-crumb { padding:0; color:#8fb6ff; background:transparent; border:0; font-size:13px;
+    cursor:pointer; }
+.rec-crumb:hover { color:#b9d1ff; filter:none; }
+.rec-crumb::after { content:'/'; margin-left:6px; color:#5b6584; }
+.rec-crumb-current { color:#c3cbe0; }
+.rec-category-blurb { margin:0; color:#9aa7c6; font-size:13px; line-height:1.4; }
+.rec-chips { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+.rec-chips-label { margin-right:2px; color:#7f8bab; font-size:12px;
+    text-transform:uppercase; letter-spacing:.04em; }
+.rec-chip { padding:2px 9px; color:#9eacd0; background:#202535; border:1px solid #3a4366;
+    border-radius:999px; font-size:12px; cursor:pointer; }
+.rec-chip:hover { color:#dbe7ff; border-color:#8fb6ff; filter:none; }
+.rec-chip.active { color:#cfe0ff; background:#2f3d5e; border-color:#5f7bb5; }
+/* The card is two columns when it has a spectrogram -- its left third -- and one
+   when it does not. The details panel spans both, so expanding it is not confined
+   to the narrow side. */
+.rec-item { display:grid; grid-template-columns:minmax(0,1fr); gap:10px;
+    align-items:start; background:#242a3b; border:1px solid #333a4d;
+    border-radius:6px; padding:8px 10px; color:#dce3f5; }
+.rec-item.has-thumb { grid-template-columns:minmax(0,1fr) minmax(0,2fr); }
+.rec-body-col { min-width:0; container-type:inline-size; }
+.rec-details { grid-column:1/-1; }
+.rec-item:hover { background:#282f42; border-color:#46507a; }
+/* The spectrogram. Square by aspect-ratio rather than a fixed height, so it
+   tracks whatever width the card's first column works out to -- 136px in the
+   460px palette, less in a multi-column gallery. The source is square too, so
+   object-fit has nothing to correct. */
+.rec-thumb { display:block; width:100%; height:auto; aspect-ratio:1;
+    object-fit:cover; border-radius:4px; background:#10121c; }
+.rec-head { display:flex; align-items:flex-start; gap:9px; }
+.rec-identity { flex:1; min-width:0; }
+.rec-title { min-width:0; color:#e6e9f0; font-size:15px; font-weight:600;
+    overflow-wrap:anywhere; }
+.rec-summary { margin-top:2px; color:#9aa7c6; font-size:13px; line-height:1.35;
+    font-variant-numeric:tabular-nums; }
+.rec-tags { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }
+.rec-tag { max-width:100%; padding:1px 6px; overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap; color:#9eacd0; background:#202535; border:1px solid #3a4366;
+    border-radius:999px; font-size:12px; }
+.rec-tag.rec-annotated { color:#b9d1ff; border-color:#4d6ba8; }
+.rec-actions { flex:none; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px;
+    max-width:150px; }
+.rec-action { padding:3px 7px; color:#8fb6ff; background:#242a3b; border:1px solid #46507a;
+    border-radius:4px; font-size:13px; cursor:pointer; }
+.rec-action:hover, .rec-action:focus-visible { color:#dbe7ff; border-color:#8fb6ff;
+    background:#2c3448; filter:none; }
+.rec-action.rec-add { color:#bfe3c9; border-color:#3f7650; }
+.rec-action.rec-add:hover { color:#e0f4e6; border-color:#5cab73; }
+.rec-action:disabled { color:#687083; border-color:#3a4052; background:#222634;
+    cursor:not-allowed; }
+/* Below this the 150px action column would leave the facts line no room, so the
+   head becomes a stack. Keyed off the body column rather than the card or the
+   viewport: what matters is the width left after the thumbnail took its third. */
+@container (max-width:300px) {
+  .rec-head { flex-direction:column; }
+  .rec-actions { justify-content:flex-start; max-width:none; }
+}
+.rec-details { margin-top:0; padding-top:8px; border-top:1px solid #333a4d; }
+.rec-details[hidden] { display:none; }
+.rec-description { margin:0 0 7px; color:#c3cbe0; font-size:14px; line-height:1.4; }
+.rec-props { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:2px 10px;
+    margin:0; font-size:13px; line-height:1.4; }
+.rec-props dt { color:#7f8bab; }
+.rec-props dd { color:#c3cbe0; margin:0; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.rec-detail-actions { display:flex; flex-wrap:wrap; gap:8px 12px; margin-top:8px; font-size:13px; }
+.rec-detail-link { padding:0; color:#8fb6ff; background:transparent; border:0; font-size:13px;
+    cursor:pointer; }
+.rec-detail-link:hover { color:#b9d1ff; filter:none; }
+.rec-dl { color:#8fb6ff; text-decoration:none; border-bottom:1px dotted #4d6ba8; }
+.rec-dl:hover { color:#b9d1ff; border-bottom-color:#b9d1ff; }
+.rec-show-more { align-self:center; margin:2px 10px 0; padding:6px 14px; color:#c3cbe0;
+    background:#242a3b; border:1px solid #46507a; border-radius:5px; font-size:14px;
+    cursor:pointer; }
+.rec-show-more:hover { color:#fff; background:#2c3448; filter:none; }
+.rec-show-more[hidden] { display:none; }
+/* Search box, shared by all three palette tabs. It sticks to the top of
+   .paltab-panel (the scroll container) so the query stays reachable however far
+   down the list you are: hence flex:none, and hence the opaque bar around the
+   input — a bare sticky input would let rows scroll through the gap its margin
+   used to be. */
+.palsearch-bar { position:sticky; top:0; left:0; z-index:3; flex:none; padding:10px;
+    background:#20232f; border-bottom:1px solid #2a2f42; }
+.palsearch { display:block; width:100%; padding:7px 10px; background:#171a24; color:#e6e9f0;
+    border:1px solid #3a4366; border-radius:5px; font-size:16px; outline:none; }
+.palsearch::placeholder { color:#6b768f; }
+/* GRC-style block tree */
+.tree { padding-bottom:14px; }
+.cat-row { display:flex; align-items:center; gap:4px; padding:2px 10px 2px 0; cursor:pointer;
+    font-size:16px; color:#c3cbe0; user-select:none; white-space:nowrap; }
+.cat-row:hover { background:#2a2f42; }
+.tri { width:22px; min-width:22px; text-align:center; font-size:18px; line-height:1; color:#95a2c2; }
+.cat-row:hover .tri { color:#dce3f5; }
+.pal-item { padding:2px 10px 2px 0; font-size:16px; cursor:pointer; color:#aeb8d0;
+    user-select:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pal-item:hover { background:#2a2f42; color:#fff; }
+.pal-item.runnable { color:#dde7f6; cursor:grab; }
+.pal-item.runnable:active, .pal-item.runnable.dragging { cursor:grabbing; }
+.pal-item.runnable.dragging { opacity:.55; }
+.pal-item.runnable::before { content:'\25CF'; color:#3fae63; font-size:10px; vertical-align:middle; margin-right:7px; }
+.pal-item.unavailable { color:#687083; cursor:not-allowed; }
+.pal-item.unavailable:hover { background:#252938; color:#7a8295; }
+.pal-item.unavailable::before { content:'\25CF'; color:#4b5160; font-size:10px; vertical-align:middle; margin-right:7px; }
+/* Blocks whose work() is JavaScript (docs/js-blocks.md): the repo blocks carrying
+   `flags: [js]`, the inline JS Block, and anything saved into this browser's own
+   library. Marked because "I can read and change this one" is a real difference
+   to a user, and nothing else on the row says so.
+   Generated content rather than an element, so the row's textContent stays
+   exactly the block's label — the palette search and the browser tests match on
+   it. Inline, right after the name, so it reads as a tag on that name rather than
+   as a column; it is therefore subject to the row's ellipsis like any other
+   inline content. The tooltip carries the same fact in words. */
+.pal-item.pal-js::after { content:'JS'; margin-left:7px; font-size:9px; font-weight:700;
+    letter-spacing:.5px; line-height:1; padding:2px 4px; border-radius:3px;
+    background:#3a3f22; color:#e8d44d; border:1px solid #5a5f2e;
+    vertical-align:middle; }
+.pal-item.pal-js.unavailable::after { background:#2b2d24; color:#7c7748; border-color:#43462f; }
+/* Native drag-and-drop normally snapshots the palette row. This off-screen
+   stand-in makes the pointer carry something recognizably canvas-block-shaped
+   instead. It deliberately omits parameter rows: the real block is not created
+   until drop, and this preview must be cheap enough to build in dragstart. */
+.palette-drag-preview { position:fixed; left:-10000px; top:0; z-index:-1;
+    box-sizing:border-box; border:1px solid #616161; border-radius:2px;
+    background:#f1ecff; color:#000; font-family:'DejaVu Sans',Verdana,sans-serif;
+    box-shadow:0 2px 5px #0005; }
+.palette-drag-preview-title { padding:8px; overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap; text-align:center; font-size:18px; line-height:18px; font-weight:700; }
+.palette-drag-preview-port { position:absolute; width:20px; height:17px;
+    box-sizing:border-box; border:1px solid #000; transform:translateY(-50%); }
+.palette-drag-preview-port.in { left:-10px; }
+.palette-drag-preview-port.out { right:-10px; }
+/* GRC-authentic light canvas */
+/* --grid-size mirrors SNAP_GRID_SIZE (times zoom, see setZoom) so the drawn
+   grid lines up with where blocks actually snap. */
+#canvasWrap { --grid-size:10px; width:100%; height:100%; min-height:0; position:relative;
+    overflow:hidden; background:#f7f7f7; }
+/* Blocks live outside the visible area as soon as the flowgraph grows, so the
+   canvas scrolls like the native editor's QGraphicsView. `background-attachment:
+   local` keeps the drawn grid glued to the blocks while scrolling. */
+#canvasScroll { position:absolute; inset:0; overflow:auto; background:
+    linear-gradient(#e9eaec 1px, transparent 1px) 0 0/var(--grid-size) var(--grid-size),
+    linear-gradient(90deg, #e9eaec 1px, transparent 1px) 0 0/var(--grid-size) var(--grid-size),
+    #f7f7f7; background-attachment:local, local; }
+#canvasWrap.grid-hidden #canvasScroll { background:#f7f7f7; }
+#canvasWrap.palette-drop-target #canvasScroll { box-shadow:inset 0 0 0 3px #1a63c4; }
+.canvas-hud { position:absolute; top:12px; right:18px; z-index:5; pointer-events:none;
+    display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+/* Embedded controls occupy this same corner. Keep the HUD immediately below
+   them so the Bálint readout remains visible without giving the overlay row its
+   own height. The block-styled no_controls pair is taller than the normal row. */
+#app.embedded .canvas-hud { top:64px; }
+#app.embedded.embed-no-controls .canvas-hud { top:82px; }
+.flowgraph-complexity { padding:6px 10px; border:1px solid #818897; border-radius:6px;
+    background:#fffffff0; color:#414650; box-shadow:0 2px 8px #0002;
+    font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; }
+#workspace.console-hidden #log, #workspace.console-hidden #consoleSplitter { display:none; }
+/* Until the splitter is dragged the console keeps auto-sizing to its content
+   (see the #log rule below); a drag pins it to an explicit height instead. */
+#workspace.console-resized #log { height:var(--console-height); max-height:none; }
+/* min-width/min-height (set by render) grow the surface past the viewport when
+   blocks sit off-screen; 100% keeps it exactly viewport-sized otherwise, so no
+   scrollbar ever appears just because the other scrollbar took up room. */
+svg { width:100%; height:100%; display:block; }
+svg text { user-select:none; -webkit-user-select:none; -moz-user-select:none; }
+/* GRC block: light body, grey border, bold black title, param rows. The fills
+   and the border are native GRC's own: BLOCK_ENABLED_COLOR / BORDER_COLOR in
+   grc/gui/canvas/colors.py, identical in grc/gui_qt/components/canvas/colors.py. */
+.blk { cursor:move; }
+.blk rect.body { fill:#f1ecff; stroke:#616161; stroke-width:1; }
+.blk.sel rect.body { fill:#e3f0ff; stroke:#1a63c4; stroke-width:2; }
+.blk.training-snap rect.body { fill:#e9f8ee; stroke:#2f8f4e; stroke-width:3; }
+.blk.training-snap { cursor:grabbing; }
+/* A Note block's own background colour -- browser-only, no native GRC
+   equivalent. Deliberately placed after the selected fill and before the
+   invalid/disabled/bypassed ones: the same-specificity cascade then keeps a
+   note the colour it was given while it is selected (its stroke still turns
+   blue), and lets the three state fills paint over it when they apply. Only
+   the fill is set here, so every stroke rule above and below still lands.
+   --note-bg is set per block in canvas-renderer.ts. */
+.blk.note-tinted rect.body { fill:var(--note-bg); }
+/* Black prose on a dark note is unreadable, so a dark fill flips the text. The
+   canvas measures the same glyphs either way -- only the colour changes. */
+.blk.note-dark text.title, .blk.note-dark text.param,
+.blk.note-dark text.pval { fill:#fff; }
+/* native MISSING_BLOCK_BACKGROUND_COLOR / MISSING_BLOCK_BORDER_COLOR */
+.blk.invalid rect.body { fill:#fff2f2; stroke:#ff0000; stroke-width:2; }
+.blk.invalid text.title { fill:#a40e26 !important; }
+.blk text.title { fill:#000; font-size:18px; font-weight:700; font-family:'DejaVu Sans',Verdana,sans-serif; }
+/* A block's language/provenance subtitle: smaller and grey, so it reads as a
+   note about the block rather than part of its name. SUBTITLE_FONT_SIZE in
+   main.ts is what the width is measured against, and has to match. */
+.blk text.subtitle { fill:#5a5a5a; font-size:12px;
+    font-family:'DejaVu Sans',Verdana,sans-serif; }
+.blk.invalid text.subtitle { fill:#a40e26; }
+.blk.disabled text.subtitle { fill:#666; }
+.blk.bypassed text.subtitle { fill:#5c5a2e; }
+.blk text.param { fill:#111; font-size:16px; font-family:'DejaVu Sans',Verdana,sans-serif; }
+.blk .plabel { font-weight:700; }
+.blk text.pval { fill:#1a63c4; }
+.blk text.pexpr { fill:#6b3fa0; font-style:italic; }
+.blk text.param.pmore { fill:#6b6b6b; font-style:italic; }
+.blk text.param.invalid, .blk text.param.invalid .pval { fill:#d1242f; font-weight:700; }
+/* The Challenge block's checklist rows. `pending` is a live criterion the
+   current run has not shown yet, which is neither a pass nor a failure. */
+.blk text.param.challenge-met, .blk text.param.challenge-met .pval {
+    fill:#1a7f3c; font-weight:600; }
+.blk text.param.challenge-unmet, .blk text.param.challenge-unmet .pval { fill:#3d4250; }
+.blk text.param.challenge-pending, .blk text.param.challenge-pending .pval {
+    fill:#7a6a20; font-style:italic; }
+.blk text.comment { fill:#444; font:14px 'DejaVu Sans',Verdana,sans-serif; pointer-events:none; }
+.blk.disabled text.comment { fill:#888; }
+.blk text.validation-error { fill:#d1242f; font:14px 'DejaVu Sans',Verdana,sans-serif; pointer-events:none; }
+/* The GUI Layout block's body: a miniature of the runner window. The frame is
+   the window, each tile a widget in it. */
+.blk rect.gui-thumb-frame { fill:#fff; stroke:#b9b9b9; stroke-width:1; }
+.blk rect.gui-thumb-tile { fill:#dbe7f7; stroke:#1a63c4; stroke-width:1; }
+.blk text.gui-thumb-label { fill:#1a3f78; font:9px 'DejaVu Sans',Verdana,sans-serif;
+    pointer-events:none; }
+.blk.disabled rect.gui-thumb-tile { fill:#eee; stroke:#9a9a9a; }
+.blk.disabled text.gui-thumb-label { fill:#9a9a9a; }
+.port { stroke:#000; stroke-width:1; cursor:crosshair; }
+.port:hover { stroke:#1a63c4; stroke-width:2; }
+.port-label { fill:#111; font:14px 'DejaVu Sans',Verdana,sans-serif;
+    pointer-events:none; }
+/* Native's auto-hide preference reveals a label while its compact port tab is
+   hovered. main.ts expands the tab geometry at the same time; these rules own
+   only the label visibility. */
+#canvasWrap.auto-hide-port-labels .port-label { opacity:0; }
+#canvasWrap.auto-hide-port-labels .port:hover + .port-label { opacity:1; }
+.wire { stroke:#2a2a2a; stroke-width:2; fill:none; pointer-events:none; }
+.wire.missing { stroke:#bbbbbb; }
+.wire.sel { stroke:#00b8c8; stroke-width:3; }
+.wire.invalid { stroke:#d1242f; stroke-width:3; }
+.wire.connecting { stroke:#1a63c4; stroke-width:2; stroke-dasharray:6 4; pointer-events:none; }
+.training-wire { stroke:#8a8f98; stroke-width:2; stroke-dasharray:8 6;
+    fill:none; pointer-events:none; }
+.training-ghost { pointer-events:none; }
+.training-ghost .body { fill:none; stroke:#858b95; stroke-width:2;
+    stroke-dasharray:8 6; }
+.training-ghost .title { fill:#6f747c; font:700 18px 'DejaVu Sans',Verdana,sans-serif; }
+.training-ghost .port { fill:#d9dce1; stroke:#858b95; stroke-width:1;
+    stroke-dasharray:3 2; }
+.training-ghost .port-label { fill:#777c84; font:14px 'DejaVu Sans',Verdana,sans-serif; }
+.training-status { padding:8px 12px; border:1px solid #818897; border-radius:6px;
+    background:#fffffff0; color:#414650; box-shadow:0 2px 8px #0002;
+    font-size:14px; font-weight:600; }
+.training-status.complete { border-color:#2f8f4e; color:#246f3d; background:#effaf2f2; }
+.wire-hit { stroke:transparent; stroke-width:12; fill:none; cursor:pointer; pointer-events:stroke; }
+.selection-box { fill:#1a63c426; stroke:#1a63c4; stroke-width:1; stroke-dasharray:4 3;
+    vector-effect:non-scaling-stroke; pointer-events:none; }
+/* disabled block: native BLOCK_DISABLED_COLOR over BORDER_COLOR_DISABLED. The
+   grey body is dark enough that the text has to stay near-black to be read. */
+.blk.disabled rect.body { fill:#cccccc; stroke:#888888; stroke-dasharray:5 3; }
+.blk.disabled text.title, .blk.disabled text.param, .blk.disabled text.pval { fill:#4a4a4a; }
+.blk.disabled .port { opacity:.35; }
+.blk.disabled .port-label { fill:#777; }
+/* bypassed block: what gui_qt's canvas/block.py paints, but deliberately the
+   *older* BLOCK_BYPASSED_COLOR. Upstream swapped this yellow-green for a light
+   steel blue (#b0c4de) in Sept 2025 -- gtk c2c539134, qt d6e67177c, both citing
+   issue #7914's confusion with the red error and orange deprecated states. This
+   build keeps the yellow, which is what most people still picture a bypassed
+   block as; the border, the plain black label and everything else stay as
+   current gui_qt draws them. Solid, not dashed: native reserves no dash for any
+   block state, and the yellow already separates it from the grey disabled body
+   at a glance. Ports keep their type colors here as they do natively, where only
+   `not enabled` greys them and a bypassed block is still enabled. */
+.blk.bypassed rect.body { fill:#f4ff81; stroke:#616161; }
+.blk.bypassed.invalid rect.body { fill:#fff2f2; stroke:#ff0000; }
+.blk.bypassed.invalid text.title { fill:#a40e26; }
+/* GTK GRC gui/canvas/{block,port,connection}.py and colors.py: a missing
+   block keeps its pink body/red outline in every stored state, with '?' grey
+   ports and disabled-colour connections. Selection highlights the border. */
+.blk.missing rect.body, .blk.missing.bypassed rect.body {
+    fill:#fff2f2; stroke:#ff0000; stroke-width:2; stroke-dasharray:none; }
+.blk.missing.sel rect.body { stroke:#00ffff; }
+.blk.missing text.title { fill:#ff0000 !important; }
+.blk.missing text.param, .blk.missing .pval { fill:#000; }
+.blk.missing .port { fill:#cccccc; stroke:#808080; opacity:1; }
+.blk.missing .port-label { fill:#000; fill-opacity:.4; }
+/* A magnetic training match is the release cue, so it deliberately wins over
+   the ordinary "unconnected port" validation red shown during construction. */
+.blk.training-snap rect.body, .blk.training-snap.invalid rect.body {
+    fill:#e9f8ee; stroke:#2f8f4e; stroke-width:3; stroke-dasharray:none; }
+.blk.training-snap.invalid text.title { fill:#174e29 !important; }
+/* right-click context menu */
+.ctxmenu { position:fixed; z-index:200; background:#272c3d; border:1px solid #46507a;
+    border-radius:6px; padding:5px 0; min-width:194px; box-shadow:0 8px 26px #000a; font-size:16px; }
+.ctxitem { padding:7px 18px; cursor:pointer; color:#e6e9f0; white-space:nowrap; }
+.ctxitem:hover { background:#38415f; }
+.ctxitem.danger { color:#ff7b72; }
+.ctxsep { height:1px; background:#46507a; margin:4px 0; }
+/* block Properties dialog (GRC-style modal) */
+.modal { position:fixed; inset:0; background:#0009; display:flex; align-items:center; justify-content:center; z-index:150; }
+.dlg { width:min(540px,94vw); max-height:82vh; background:#20232f; border:1px solid #46507a; border-radius:8px;
+    display:flex; flex-direction:column; overflow:hidden; box-shadow:0 12px 44px #000b; }
+.modal.props .dlg { width:min(860px,92vw); }
+.dlghead { padding:14px 18px; font-size:16px; font-weight:600; color:#dce3f5; border-bottom:1px solid #333a4d; }
+.dlghead.withclose { display:flex; align-items:center; justify-content:space-between; gap:14px; padding-right:10px; }
+.dlgclose { flex:none; width:32px; height:32px; line-height:1; padding:0; border:0; border-radius:5px;
+    background:transparent; color:#9aa7c6; font-size:23px; cursor:pointer; }
+.dlgclose:hover { background:#38415f; color:#e6e9f0; }
+.dlgtabs { display:flex; gap:4px; padding:4px 5px 0; border-bottom:1px solid #333a4d;
+    background:#1b1e29; overflow-x:auto; flex:none; }
+.dlgtab { padding:8px 14px; border:1px solid #3a4052; border-bottom:0;
+    border-radius:2px 2px 0 0; color:#aeb8d0;
+    background:linear-gradient(180deg,#f1ecff0d,transparent 75%),#20232f; white-space:nowrap; }
+.dlgtab:hover { background:#292e3e; color:#f1ecff; border-color:#596174; filter:none; }
+.dlgtab.active { color:#f1ecff; font-weight:600;
+    background:linear-gradient(180deg,#e3f0ff1a,transparent 75%),#282d3b;
+    border-color:#526b91; box-shadow:inset 0 -2px 0 #58a6ff; }
+.dlgtab:focus-visible { outline:2px solid #58a6ff; outline-offset:-2px; }
+.dlgbody { padding:10px 18px 17px; overflow:auto; }
+.dlgpanel[hidden] { display:none; }
+.props-wiki-link { display:inline-block; margin:10px 0 14px; color:#58a6ff;
+    text-decoration:underline; }
+.props-wiki-link:hover { color:#79b8ff; }
+.props-wiki-source { margin:10px 0 14px; color:#9fabc6; font-size:14px; }
+.props-wiki-source a { color:#58a6ff; }
+.props-wiki h3 { margin:18px 0 8px; color:#dce3f5; font-size:17px; }
+.props-wiki h4 { margin:14px 0 6px; color:#dce3f5; font-size:15px; }
+.props-wiki p, .props-wiki li { color:#c5cce0; font-size:16px; line-height:1.55; overflow-wrap:anywhere; }
+.props-wiki p { margin:0 0 10px; }
+.props-wiki ul, .props-wiki ol { margin:0 0 10px; padding-left:24px; }
+.props-wiki pre { margin:0 0 12px; padding:10px; overflow:auto; color:#d7dcea; background:#171a25;
+    border:1px solid #394058; border-radius:5px; font-size:13px; white-space:pre-wrap; }
+.props-doc-section { margin:10px 0 22px; }
+.props-doc-section h3 { margin:0 0 10px; color:#dce3f5; font-size:16px; }
+.props-doc-text { color:#c5cce0; font-size:16px; line-height:1.55; white-space:pre-wrap;
+    overflow-wrap:anywhere; }
+.props-doc-empty { color:#9aa7c6; font-size:16px; font-style:italic; }
+.dlgrow { display:grid; grid-template-columns:1fr 1.25fr; gap:14px; align-items:center; margin:11px 0; }
+.dlgrow label { font-size:16px; color:#9aa7c6; text-align:right; }
+/* A parameter the running flowgraph can still change, underlined exactly as
+   native GRC's parameter dialog underlines one with a callback (Pango's
+   `underline="low"`). Offset off the descenders so the underscores in a
+   parameter id stay readable. */
+.dlgrow label.live-param { text-decoration:underline; text-underline-offset:3px;
+    text-decoration-thickness:1px; text-decoration-color:#6c7ba8; }
+.dlgrow input, .dlgrow select, .dlgrow textarea { background:#171a24; color:#e6e9f0; border:1px solid #3a4366;
+    border-radius:5px; padding:7px 10px; font-size:16px; width:100%; }
+/* View ▸ Show Properties Field Colors: native GRC's dtype palette. Apply it to
+   the actual editable descendant so compound file/options/code controls follow
+   the same rule as ordinary inputs. */
+.dlgrow.dtype-field input, .dlgrow.dtype-field select, .dlgrow.dtype-field textarea {
+    background:var(--dtype-field-color); color:#111; border-color:#252525; }
+.dlgrow.dtype-field input::placeholder, .dlgrow.dtype-field textarea::placeholder { color:#333; }
+/* Prose fields (the Note block's text) span several lines; keep the label
+   pinned to the top of the box instead of centred against it. */
+.dlgrow:has(textarea) { align-items:start; }
+/* File ▸ Open URL…: one short label, and the URL wants all the width. */
+.dlgrow.url-field { grid-template-columns:auto minmax(0,1fr); }
+.dlgrow:has(textarea) label { padding-top:8px; }
+.dlgrow textarea { display:block; resize:vertical; font-family:inherit; line-height:1.4; }
+/* `display:block` above is an author rule, so it beats the UA's [hidden] one and
+   the Code textarea would stay visible under the code editor mounted over it. */
+.dlgrow textarea[hidden] { display:none; }
+.field-control { min-width:0; }
+/* An options list that is not a closed enum (optionCombo in main.ts): the select
+   and the text field it swaps in for a custom value occupy the same row, one at
+   a time. */
+.opt-combo { display:grid; gap:6px; min-width:0; }
+/* A colour parameter (the Note block's background): the browser's picker, the
+   hex it holds, and the button that clears it, on one row. The swatch is sized
+   rather than stretched -- `width:100%` from the .dlgrow input rule would give
+   a colour well the width of the dialog. */
+.color-field { display:flex; gap:8px; align-items:center; min-width:0; }
+.dlgrow .color-field input[type=color] { flex:0 0 auto; width:44px; height:32px;
+    padding:2px; cursor:pointer; }
+.dlgrow .color-field input.color-hex { flex:1 1 auto; min-width:0;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+.color-field .color-default { flex:0 0 auto; background:#232838; color:#c5cce0;
+    border:1px solid #3a4366; border-radius:5px; padding:7px 10px; font-size:16px;
+    cursor:pointer; }
+.color-field .color-default:disabled { opacity:.45; cursor:default; }
+/* The Embedded Python Block's Code field is a program, not a value: it gets the
+   full width of a wider dialog, its own monospace box, and the label above it
+   rather than beside it. */
+.modal.props .dlg-code { width:min(1080px,96vw); }
+.dlg-code .dlgrow:has(.code-field) { grid-template-columns:1fr; gap:6px; }
+.dlg-code .dlgrow:has(.code-field) label { text-align:left; padding-top:0; }
+.code-field { display:grid; gap:8px; min-width:0; }
+.dlgrow textarea.code-editor { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:14px; line-height:1.45; tab-size:4; white-space:pre; overflow:auto;
+    resize:vertical; min-height:220px; }
+/* CodeMirror, mounted over that textarea once its chunk arrives
+   (editor/src/code-editor.ts). The box is styled here, everything inside it by
+   the theme in that module; both track the dialog's own input styling. */
+.code-cm { border:1px solid #3a4366; border-radius:5px; overflow:hidden;
+    height:min(56vh,520px); min-height:220px; resize:vertical; }
+.code-cm.cm-focused { outline:none; border-color:#58a6ff; }
+.code-controls { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.code-controls button { padding:7px 12px; white-space:nowrap; }
+.code-status { color:#9aa7c6; font-size:14px; min-width:0; overflow-wrap:anywhere; }
+.code-status.code-error { color:#ff9a9a; white-space:pre-wrap; }
+/* The JavaScript Block's popup code editor (editor/src/code-modal.ts): CodeMirror
+   on the left, and on the right what the code currently *means*. Wide, tall and
+   resizable, because it is the surface a block is actually written in — the
+   Properties dialog keeps the smaller inline field so a JS Block and a Python
+   Block still look like siblings in the form.
+
+   The *dialog* takes the drag handle, which is why nothing inside it is sized in
+   vh any more: an inner box with a height of its own would leave empty space in a
+   dialog dragged taller, which is what made the old inner `resize:vertical` the
+   only resize here. Everything from .dlgbody down fills the height the dialog has
+   been given, and only the two scroll boxes overflow. code-modal.ts remembers the
+   dragged size; the min/max below are what clamp it back into a smaller viewport,
+   so it needs no arithmetic of its own.
+
+   These selectors are deliberately single-class, so the narrow-layout rules
+   further down this file — which are written against `.dlg` — still win on source
+   order rather than needing a copy of the bottom-sheet geometry here. */
+.code-modal-dlg { width:min(1240px,97vw); height:min(78vh,760px);
+    min-width:560px; min-height:360px; max-width:97vw; max-height:94vh; resize:both; }
+.code-modal-dlg .dlgbody { flex:1 1 auto; min-height:0; overflow:hidden; }
+/* The resize grip is drawn in the dialog's bottom-right corner, which is exactly
+   where .dlgfoot's justify-content:flex-end puts "Save & Close". Leave it room. */
+.code-modal-dlg .dlgfoot { padding-right:28px; }
+.code-modal-body { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:14px;
+    align-items:stretch; height:100%; min-height:0; }
+.code-modal-body textarea.code-modal-area { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:14px; line-height:1.45; tab-size:2; white-space:pre; overflow:auto;
+    width:100%; height:100%; min-height:0; resize:none;
+    background:#171a24; color:#e6e9f0; border:1px solid #3a4366; border-radius:5px;
+    padding:8px; }
+/* CodeMirror, once code-editor.ts has mounted it over that textarea. It arrives
+   carrying the fixed height .code-cm gives the Properties dialog's inline field;
+   in here it fills instead. */
+.code-modal-body .code-cm { height:100%; min-height:0; resize:none; }
+.code-modal-panel { display:grid; gap:8px; align-content:start; font-size:13px;
+    border:1px solid #3a4366; border-radius:5px; padding:12px; background:#1b1f2c;
+    height:100%; min-height:0; overflow:auto; }
+.code-modal-panel.has-error { border-color:#7a3b3b; }
+.code-modal-label { font-size:15px; font-weight:600; color:#e6e9f0; }
+.code-modal-ports { color:#9aa7c6; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+.code-modal-params { display:grid; gap:3px; }
+.code-modal-param { color:#c8d1ea; overflow-wrap:anywhere; }
+.code-modal-param code { color:#79c0ff; }
+.code-modal-notes { color:#8b949e; }
+.code-modal-error { color:#ff9a9a; white-space:pre-wrap; margin:0; font-size:12px;
+    overflow-wrap:anywhere; }
+/* Narrow layout: the dialog is one of the bottom sheets further down this file,
+   and a drag grip is unreachable on a touch screen anyway — so the fill-the-
+   dialog sizing above comes off and the inner boxes get heights of their own
+   back. code-modal.ts drops any remembered size while this matches; it repeats
+   this query verbatim, as main.ts's NARROW_LAYOUT does. */
+@media (max-width:820px), (max-width:1000px) and (max-height:500px) {
+  .code-modal-dlg { min-width:0; height:auto; resize:none; }
+  .code-modal-dlg .dlgbody { overflow:auto; }
+  .code-modal-dlg .dlgfoot { padding-right:18px; }
+  .code-modal-body { grid-template-columns:1fr; align-items:start; height:auto; }
+  .code-modal-body textarea.code-modal-area, .code-modal-body .code-cm {
+      height:min(48dvh,420px); min-height:220px; }
+  .code-modal-panel { height:auto; }
+}
+/* The Run-consent prompt: JavaScript that arrived from a link, shown before it is
+   allowed to run in this tab. */
+.code-consent-name { margin-top:10px; font-weight:600; color:#e6e9f0; }
+.code-consent-source { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12.5px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere;
+    background:#171a24; border:1px solid #3a4366; border-radius:5px; padding:10px;
+    max-height:320px; overflow:auto; margin:6px 0 0; }
+
+/* The GUI Layout block's designer: a drag-and-drop miniature of the runner
+   window. Like the Code field it is the whole point of its dialog, so it takes
+   the full width with the label above it rather than beside it. */
+.modal.props .dlg:has(.gui-designer-mount) { width:min(960px,96vw); }
+.dlgrow:has(.gui-designer-mount) { grid-template-columns:1fr; gap:6px; align-items:start; }
+.dlgrow:has(.gui-designer-mount) label { text-align:left; padding-top:0; }
+.gui-designer { display:grid; gap:10px; min-width:0; }
+/* Leaves room inside the dialog body for the buttons and the hint under the
+   grid, which is why this is well short of the body's own height. */
+.gui-designer-scroll { max-height:min(44vh,430px); overflow:auto; border-radius:5px; }
+.gui-designer-grid { position:relative; border:1px solid #3a4366; border-radius:5px;
+    background-color:#171a24; touch-action:none; overflow:hidden;
+    background-image:linear-gradient(to right,#2b3350 1px,transparent 1px),
+                     linear-gradient(to bottom,#2b3350 1px,transparent 1px); }
+.gui-tile { position:absolute; box-sizing:border-box; border:1px solid #58a6ff;
+    background:#1d3352; border-radius:4px; cursor:grab;
+    display:grid; align-content:center; justify-items:center; gap:2px;
+    padding:2px 6px; overflow:hidden; user-select:none; }
+.gui-tile.control { border-color:#7ee0a1; background:#1b3a2a; }
+.gui-tile:focus-visible { outline:2px solid #ffd166; outline-offset:-3px; }
+.gui-tile.dragging { cursor:grabbing; z-index:2; box-shadow:0 4px 14px #0008; }
+.gui-tile-name { font-size:13px; color:#e6e9f0; max-width:100%; overflow:hidden;
+    text-overflow:ellipsis; white-space:nowrap; }
+.gui-tile-size { font-size:11px; color:#9aa7c6; }
+.gui-tile-resize { position:absolute; right:0; bottom:0; width:14px; height:14px;
+    cursor:nwse-resize;
+    background:linear-gradient(135deg,transparent 50%,#58a6ff 50%); }
+.gui-designer-actions { display:flex; gap:10px; }
+.gui-designer-actions button { padding:7px 12px; }
+.gui-designer-hint { margin:0; color:#9aa7c6; font-size:14px; line-height:1.4; }
+.file-picker { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:7px; align-items:center; }
+.file-picker button { padding:7px 12px; white-space:nowrap; }
+.file-picker-native { display:none !important; }
+.file-picker-detail { grid-column:1 / -1; color:#8f9ab5; font-size:16px; overflow-wrap:anywhere; }
+.field-hint { display:block; color:#8f9ab5; font-size:16px; line-height:1.35; margin-top:4px; }
+/* `display:block` above is an author rule and beats the UA's [hidden] one, the
+   same way it does for the Code textarea; a hint that hides itself needs this. */
+.field-hint[hidden] { display:none; }
+/* A derived field: shown so its value is readable, not editable. */
+.dlgrow select:disabled, .dlgrow input:disabled { color:#9aa7c6; opacity:1; cursor:default; }
+.field-error { display:block; color:#ff7b72; font-size:16px; line-height:1.35; margin-top:4px; }
+.field-error[hidden] { display:none; }
+/* Worth knowing, but the flowgraph runs as it is. */
+.field-error.field-warning { color:#e3b341; }
+.field-invalid { border-color:#ff4d5e !important; box-shadow:0 0 0 1px #ff4d5e66; }
+.dlgfoot { padding:12px 18px; display:flex; gap:10px; justify-content:flex-end; border-top:1px solid #333a4d; }
+.unpaced-run-warning .dlgbody p { color:#c5cce0; font-size:16px; line-height:1.5; }
+.unpaced-run-reminder { display:flex; align-items:center; gap:7px; margin-top:18px;
+    color:#dce3f5; font-size:16px; cursor:pointer; }
+.unpaced-run-reminder input { width:18px; height:18px; margin:0; accent-color:#58a6ff; }
+.shortcut-dlg { width:min(900px,92vw); }
+.shortcut-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 28px; }
+.shortcut-row { display:grid; grid-template-columns:180px 1fr; gap:12px; padding:6px 0;
+    border-bottom:1px solid #303548; font-size:16px; }
+.shortcut-row kbd { color:#fff; font:16px/1.4 monospace; }
+.shortcut-note { color:#9aa7c6; font-size:16px; margin:0 0 12px; }
+#log { min-height:36px; max-height:26vh; overflow:auto; background:#141722ee;
+    font:16px/1.5 monospace; white-space:pre-wrap; padding:7px 12px; color:#a8b6d6;
+    border-top:1px solid #333a4d; }
+#runPane { min-height:0; display:flex; flex-direction:column; overflow:hidden; background:#20232f;
+    color:#dce3f5; }
+#runBar { min-height:44px; padding:6px 12px; display:flex; align-items:center; gap:12px;
+    border-bottom:1px solid #333a4d; color:#dce3f5; font-size:16px; }
+#runBar .spacer { flex:1; }
+/* One line box for all three, because their labels lead with symbols (⌗, ⛶, ✕)
+   that resolve to different fallback fonts — and under `line-height:normal` a
+   fallback's taller metrics grow the button. Left alone, Arrange and Full Screen
+   come out 49px tall beside a 35px Stop. */
+#runBar button { line-height:1.5; }
+#runBar button:disabled { opacity:.45; cursor:default; filter:none; }
+/* Arrange and Full Screen are both toggles, and aria-pressed alone is invisible. */
+#runBar button.active { background:#2f4f7d; border-color:#58a6ff; color:#eaf3ff; }
+#runEmpty { min-height:0; flex:1; display:grid; place-items:center; padding:28px;
+    color:#8f9ab5; text-align:center; font-size:16px; }
+#runEmpty[hidden] { display:none; }
+/* The iframe and the Arrange overlay share a stacking context, so the overlay
+   can be positioned in the iframe's own coordinates. */
+#runStage { position:relative; min-height:0; flex:1; display:flex; }
+#runFrame { min-height:0; flex:1; display:block; width:100%; border:0; background:#fff; }
+#runFrame[hidden] { display:none; }
+/* Arrange mode. The overlay covers the whole iframe so a drag that leaves a tile
+   still tracks, and it is only in the DOM while arranging -- the rest of the
+   time the plots have to stay interactive (zoom, pan, right-click menus). */
+#arrangeOverlay { position:absolute; inset:0; z-index:3; touch-action:none;
+    background:#0b0e1799; cursor:default; }
+#arrangeOverlay[hidden] { display:none; }
+/* The runner's grid area, reported by the runner in iframe coordinates. */
+.arrange-grid { position:absolute; border:1px dashed #58a6ff88; }
+.arrange-tile { position:absolute; box-sizing:border-box; border:2px solid #58a6ff;
+    background:#58a6ff1f; border-radius:4px; cursor:grab; display:grid;
+    align-content:center; justify-items:center; gap:2px; padding:2px 6px;
+    overflow:hidden; user-select:none; }
+.arrange-tile.dragging { cursor:grabbing; z-index:2; background:#58a6ff3d; }
+.arrange-tile-name { font-size:13px; color:#fff; text-shadow:0 1px 3px #000c;
+    max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.arrange-tile-size { font-size:11px; color:#cfe3ff; text-shadow:0 1px 3px #000c; }
+.arrange-tile-resize { position:absolute; right:0; bottom:0; width:16px; height:16px;
+    cursor:nwse-resize; background:linear-gradient(135deg,transparent 50%,#58a6ff 50%); }
+.arrange-hint { position:absolute; left:50%; bottom:14px; transform:translateX(-50%);
+    background:#171a24e6; color:#e6e9f0; border:1px solid #3a4366; border-radius:6px;
+    padding:8px 14px; font-size:14px; pointer-events:none; max-width:90%; text-align:center; }
+#editorPane[hidden], #runPane[hidden] { display:none; }
+/* Full Screen. The element that goes fullscreen is the pane rather than the
+   iframe, so the run bar comes along and the way out stays on screen; Qt sees an
+   ordinary resize and re-reports its grid, so Arrange still works at this size.
+   The UA's own :fullscreen box paints black behind a pane that only inherits its
+   background, and the flex column has to be restated because the pane is no
+   longer a grid child of #workspaceContent. The -webkit- copy is a separate rule
+   on purpose: one selector list holding both would be dropped whole by any
+   engine that knows only one of them. */
+#runPane:fullscreen { width:100%; height:100%; background:#20232f; display:flex;
+    flex-direction:column; }
+#runPane:-webkit-full-screen { width:100%; height:100%; background:#20232f;
+    display:flex; flex-direction:column; }
+
+/* ================= Narrow viewports (phones, small tablets) =================
+   The desktop shell is three columns — palette | splitter | workspace — and the
+   palette alone (460px) is wider than a phone. Below 820px the palette becomes
+   an overlay drawer over a full-width workspace, driven by the *same*
+   `hide-palette` class the View menu and Ctrl+B already toggle, so there is one
+   piece of state rather than a second mobile-only one.
+
+   The drawer is an absolutely positioned grid item pinned to row 2 / column 1 —
+   its grid *area*, which is how an abspos child of a grid container resolves its
+   containing block. That keeps the header above it tappable (so ☰ can close what
+   it opened) without measuring the header's height anywhere.
+
+   The second half of the query is the phone held sideways: 844x390 and its
+   neighbours clear the width bound, but a 460px palette on a 844px screen leaves
+   the canvas a third of the display. `NARROW_LAYOUT` in main.ts repeats this
+   query verbatim and is the only other copy of it. */
+@media (max-width:820px), (max-width:1000px) and (max-height:500px) {
+  #app { grid-template-columns:minmax(0,1fr); }
+  header { grid-column:1;
+      padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); }
+  #palette { position:absolute; grid-row:2; grid-column:1; top:0; bottom:0; left:0;
+      width:min(88vw,420px); z-index:130; border-right:1px solid #46507a;
+      box-shadow:8px 0 34px #000a; transform:translateX(0);
+      /* visibility transitions discretely and only at the far end, so the pane
+         stays painted for the whole slide-out and is properly hidden after it. */
+      transition:transform .18s ease, visibility .18s; }
+  /* -101% so the drawer's own border clears the edge too. */
+  #app.hide-palette #palette { visibility:hidden; transform:translateX(-101%); }
+  #paletteScrim { position:absolute; grid-row:2; grid-column:1; inset:0; z-index:120;
+      background:#0b0d14a6; }
+  #app.hide-palette #paletteScrim { display:none; }
+  #app:not(.hide-palette) #paletteScrim { display:block; }
+  /* Column resizing needs a pointer that can hover a 7px target; a drawer that
+     covers the canvas has no width worth tuning by hand anyway. */
+  #paletteSplitter { display:none; }
+  .ai-splitter { display:none; }
+  .ai-toggle { position:absolute; grid-row:2; grid-column:1; top:0; bottom:0; right:0;
+      width:var(--ai-toggle-width); height:auto; z-index:150; }
+  .ai-dock { position:absolute; grid-row:2; grid-column:1; top:0; bottom:0;
+      right:var(--ai-toggle-width); width:min(calc(94vw - var(--ai-toggle-width)),400px);
+      z-index:140; box-shadow:-8px 0 34px #000a; }
+  #app.ai-hidden .ai-dock { display:none; }
+
+  /* ---- header: one scrollable row of menus, one of tools ---- */
+  #menubar { gap:0; padding:0 6px; height:50px; position:relative; }
+  header .brand { padding:0 6px 0 2px; }
+  header .brand img { height:30px; }
+  #menus { flex:1; min-width:0; overflow-x:auto; scrollbar-width:none; }
+  #menus::-webkit-scrollbar { display:none; }
+  #paletteToggle { display:inline-flex; align-self:center; align-items:center; justify-content:center;
+      flex:none; width:42px; height:42px; margin:0 0 0 4px; padding:0; font-size:21px;
+      line-height:1; background:transparent; border:1px solid transparent; color:#c3cbe0; }
+  #paletteToggle:hover, #paletteToggle:focus-visible { background:#2a2f42; color:#fff; filter:none; }
+  #app:not(.hide-palette) #paletteToggle { background:#2a2f42; color:#fff; border-color:#3a4366; }
+  .menu-top { padding:13px 11px; }
+  .header-link { width:40px; height:40px; }
+  #toolbar { height:54px; padding:4px 6px; scrollbar-width:none;
+      -webkit-overflow-scrolling:touch; }
+  #toolbar::-webkit-scrollbar { display:none; }
+  .tbtn { min-width:44px; height:44px; padding:0 10px; font-size:21px; }
+  .tsep { height:28px; margin:0 6px; }
+  /* Run and Kill are what a reader reaches for most and sit two thirds of the way
+     along a bar that no longer fits, so pull the pair to the front. */
+  .tbtn[data-tool="Execute"] { order:-2; }
+  .tbtn[data-tool="Kill"] { order:-1; margin-right:5px; }
+
+  /* A top-level menu anchored to its own label runs off the right edge on a
+     phone (Help sits ~90% across). Anchoring to the menubar instead gives every
+     drop the same full-width sheet — hence `position:static` on .menu-top and
+     `relative` on #menubar above. */
+  .menu-top { position:static; }
+  .menu-drop { left:6px; right:6px; top:100%; min-width:0;
+      max-height:min(68dvh,460px); overflow-y:auto; overscroll-behavior:contain; }
+  .menuitem { padding:13px 16px 13px 10px; }
+  .menuitem .mi-key { padding-left:14px; }
+  .ctxitem { padding:13px 20px; }
+  .ctxmenu { min-width:210px; max-width:calc(100vw - 20px); }
+
+  /* ---- palette and workspace tabs: thumb-sized rows ---- */
+  .paltab, .workspace-tab { padding:13px 12px; font-size:16px; }
+  .workspace-tab-close { padding:0 14px 0 2px; font-size:19px; }
+  .workspace-tab-label { max-width:150px; }
+  /* JS sets padding-left inline for the tree indent, so only pad the other sides. */
+  .cat-row, .pal-item { padding-top:10px; padding-bottom:10px; padding-right:12px; }
+  .tri { width:24px; min-width:24px; }
+  .ex-item { padding:14px 40px 14px 14px; }
+  .rec-item { padding:14px; }
+  .rec-view, .rec-link, .ex-link { font-size:16px; padding:6px 12px; }
+  .ex-link { top:4px; right:4px; }
+
+  /* 16px is the app's text size everywhere, and also the threshold under which
+     iOS Safari zooms the page in on focus, which then leaves the layout scrolled
+     sideways. Only the touch padding grows here. */
+  .palsearch, .dlgrow input, .dlgrow select, .dlgrow textarea, .contrib-name input {
+      font-size:16px; padding:10px 12px; }
+
+  /* ---- dialogs become bottom sheets ---- */
+  .modal { align-items:flex-end; }
+  .dlg, .modal.props .dlg, .shortcut-dlg { width:100%; max-width:none;
+      max-height:88dvh; border-radius:12px 12px 0 0; border-bottom:0; }
+  .dlghead { padding:16px 18px; }
+  .dlgclose { width:40px; height:40px; font-size:26px; }
+  .dlgtab { padding:11px 15px; }
+  /* Label above field: a 1fr/1.25fr split leaves both halves too narrow to read
+     at this width, and right-aligned labels lose their pairing once wrapped. */
+  .dlgrow { grid-template-columns:minmax(0,1fr); gap:6px; margin:15px 0; }
+  .dlgrow label { text-align:left; }
+  .dlgrow:has(textarea) label { padding-top:0; }
+  .file-picker { grid-template-columns:minmax(0,1fr); }
+  .file-picker button { padding:12px; }
+  .shortcut-grid { grid-template-columns:minmax(0,1fr); }
+  .shortcut-row { grid-template-columns:minmax(0,42%) 1fr; }
+  .dlgfoot { padding:14px 18px calc(14px + env(safe-area-inset-bottom)); }
+  .dlgfoot button { flex:1; padding:12px 14px; font-size:16px; }
+  /* Value under its label, with the gap moved between *pairs* — side by side,
+     the 200px label column would leave the values a few characters wide. */
+  .debug-kv { flex-wrap:wrap; margin-bottom:11px; }
+  .debug-k { flex-basis:100%; }
+  /* The module table has five columns and no room to spare; trimming the cell
+     padding and the sheet's own is what keeps "on demand" inside the screen.
+     Anything still too wide scrolls within the sheet rather than widening it. */
+  .dlgbody { padding-left:12px; padding-right:12px; overflow-x:auto; }
+  /* The one place the app's 16px is stepped down: five columns at 16px do not
+     fit a phone even with the padding gone, and the table is reference data
+     rather than something read at a glance. */
+  .debug-table { font-size:14px; }
+  .debug-table th, .debug-table td { padding:5px 6px; }
+
+  /* ---- panes ---- */
+  #log { max-height:22dvh; padding-bottom:calc(7px + env(safe-area-inset-bottom));
+      border-top:0; }
+  #runBar { min-height:54px; }
+  #runBar button { padding:10px 16px; }
+  /* An embed this narrow — the frame is its own viewport, so this is a phone or a
+     column on one — cannot fit "Open in GNU Radio World" beside a centred Run. */
+  .embed-open-long { display:none; }
+  .embed-open-short { display:inline; }
+  /* Touch targets, like the toolbar's buttons above. */
+  .embed-zoom button { min-width:46px; padding:11px 10px; font-size:18px; }
+  /* Nothing here can drag a 7px handle; the console keeps its auto height. */
+  #consoleSplitter { display:none; }
+  /* ...so the collapse bar takes its place. It toggles the same `console-hidden`
+     class View ▸ Show Console Panel and Ctrl+R already toggle, and — unlike the
+     console and the splitter — is *not* hidden by it, since it is the only thing
+     left on the screen that can bring the pane back. */
+  #consoleToggle { display:flex; align-items:center; gap:8px; width:100%;
+      padding:10px 14px; font-size:16px; color:#9aa7c6; background:#1b1e29;
+      border:0; border-top:1px solid #333a4d; border-radius:0; text-align:left; }
+  #consoleToggle:hover, #consoleToggle:focus-visible { background:#242a3b; color:#dce3f5; filter:none; }
+  #consoleToggleCaret { margin-left:auto; font-size:12px; }
+  /* Collapsed, the bar is the bottom-most thing on the page and inherits the
+     inset the console pane carries above. */
+  #workspace.console-hidden #consoleToggle { padding-bottom:calc(10px + env(safe-area-inset-bottom)); }
+  /* Output that arrived while the pane was collapsed — a runner error is the one
+     worth noticing — until it is opened again. */
+  #workspace.console-unread #consoleToggle { color:#dce3f5; }
+  #workspace.console-unread #consoleToggle::before { content:''; flex:none;
+      width:8px; height:8px; border-radius:50%; background:#58a6ff; }
+}
+
+/* Phone widths. The wordmark used to be cropped to its antenna mark here,
+   because the five menus need ~226px and it shared their row -- which it no
+   longer does. The menus now have a row of their own beside the logo, and that
+   row already scrolls (#menus is overflow-x:auto), so the narrowest phones
+   scroll Help into view rather than making the mark unreadable to avoid it. */
+@media (max-width:560px) {
+  /* The palette's own three tabs still give, so "SigMF Recordings" is not left
+     half-scrolled off the drawer. */
+  .paltab { padding:13px 10px; font-size:16px; }
+}
+
+/* Landscape phone: ~390px of height, two thirds of which the header, tabs and
+   console would eat. Give the canvas the room back. */
+@media (max-width:1000px) and (max-height:500px) {
+  #menubar { height:44px; }
+  #toolbar { height:46px; }
+  .tbtn { height:38px; }
+  .paltab, .workspace-tab { padding:9px 14px; }
+  #log { max-height:26dvh; }
+  .dlg, .modal.props .dlg, .shortcut-dlg { max-height:94dvh; }
+}
+
+/* Touch-first pointers, at any width: hover-only affordances are unreachable
+   there, so anything that only appears on hover has to stand on its own. */
+@media (pointer:coarse) {
+  /* The per-example copy-link button is faint until its row is hovered, and a
+     touch screen never hovers — it would stay near-invisible forever. */
+  .ex-link { opacity:.75; }
+}
+/* There is deliberately no `touch-action` rule for the canvas here: what keeps a
+   finger on a block from panning instead of dragging it is the touchmove
+   preventDefault() in main.ts. Blink applies touch-action to CSS boxes, and an
+   SVG child element is not one, so `touch-action:none` on .blk would be ignored
+   there — and on the <svg> itself it would disable panning altogether. */
+
+/* GRWire's per-stage gain controls: one row per gain stage the radio reports,
+   so a HackRF shows LNA/VGA/AMP and an RTL-SDR shows TUNER alone. */
+.grwire-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+}
+.grwire-stage {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.grwire-stage span {
+  font-size: 0.85em;
+  opacity: 0.85;
+  min-width: 3.5em;
+}
+.grwire-stage input {
+  width: 5.5em;
+}

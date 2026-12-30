@@ -1,0 +1,887 @@
+[
+  {
+    "name": "BPF_impulsive_response",
+    "title": "BPF impulsive response",
+    "description": "Illustrate the impulse response of a band-pass filter featuring a variable low, high cutoff frequency and transition band across both the time and frequency domains.",
+    "category": "Filters",
+    "state": "runs"
+  },
+  {
+    "name": "BRF_impulsive_response",
+    "title": "BRF impulsive response",
+    "description": "Illustrate the impulse response of a band-reject filter featuring a variable low, high cutoff frequency and transition band across both the time and frequency domains.",
+    "category": "Filters",
+    "state": "runs"
+  },
+  {
+    "name": "HPF_impulsive_response",
+    "title": "HPF impulsive response",
+    "description": "Illustrate the impulse response of a high-pass filter featuring a variable cutoff frequency and transition band across both the time and frequency domains.",
+    "category": "Filters",
+    "state": "runs"
+  },
+  {
+    "name": "LPF_impulsive_response",
+    "title": "LPF impulsive response",
+    "description": "Illustrate the impulse response of a low-pass filter featuring a variable cutoff frequency and transition band across both the time and frequency domains.",
+    "category": "Filters",
+    "state": "runs"
+  },
+  {
+    "name": "_gnuradio-world-challenges/challenge_0",
+    "title": "Challenge 0",
+    "description": "Tune a slider until the signal sits in the middle of the filter passband.",
+    "category": "Challenges",
+    "state": "runs"
+  },
+  {
+    "name": "_gnuradio-world-challenges/challenge_1",
+    "title": "Challenge 1",
+    "description": "Add a Frequency Sink of your own, then look at a square wave in the frequency domain.",
+    "category": "Challenges",
+    "state": "runs"
+  },
+  {
+    "name": "_gnuradio-world-challenges/challenge_2",
+    "title": "Challenge 2",
+    "description": "Wire a slider to a block parameter, then tune the tone to 100.25 MHz while the flowgraph runs.",
+    "category": "Challenges",
+    "state": "runs"
+  },
+  {
+    "name": "_gnuradio-world-challenges/challenge_3",
+    "title": "Challenge 3",
+    "description": "Filter out an interferer, decimate what is left, and tell the display about the new sample rate.",
+    "category": "Challenges",
+    "state": "runs"
+  },
+  {
+    "name": "_gnuradio-world-challenges/challenge_4",
+    "title": "Challenge 4",
+    "description": "Multiply by a complex sine wave to slide a signal down to 0 Hz -- the move every SDR receiver makes.",
+    "category": "Challenges",
+    "state": "runs"
+  },
+  {
+    "name": "analog/am_modulation",
+    "title": "AM Modulation",
+    "description": "Interactive amplitude modulation demo with time- and frequency-domain views",
+    "category": "Analog signals",
+    "state": "runs"
+  },
+  {
+    "name": "analog/fm_loopback",
+    "title": "FM Loopback",
+    "description": "Noisy FM transmitter and quadrature-demodulator loopback with live tone and noise controls",
+    "category": "Analog signals",
+    "state": "runs"
+  },
+  {
+    "name": "analog/frequency_domain_windowing",
+    "title": "Windowing, FFT Size, and the Waterfall",
+    "description": "Find a weak tone next to a strong one: choose the FFT size and the window, and watch both in the spectrum and the waterfall.",
+    "category": "Analog signals",
+    "state": "runs"
+  },
+  {
+    "name": "analog/low_pass_filter",
+    "title": "Low-Pass Filter",
+    "description": "Compare a two-tone signal before and after a 5 kHz low-pass FIR filter",
+    "category": "Analog signals",
+    "state": "runs"
+  },
+  {
+    "name": "analog/noise_awgn_psd",
+    "title": "AWGN in Time, Frequency, and Distribution",
+    "description": "A tone in white noise, seen as a spectrum, over time and as a histogram. Raise the noise until the tone drowns in it.",
+    "category": "Analog signals",
+    "state": "runs"
+  },
+  {
+    "name": "analog/noise_power",
+    "title": "Noise Power Measurement",
+    "description": "Adapted from GNU Radio's own example (gr-analog/examples/noise_power.grc).",
+    "category": "Analog signals",
+    "state": "runs"
+  },
+  {
+    "name": "analog/pll_freq_detector",
+    "title": "Showcasing the PLL Freq Det",
+    "description": "Adapted from GNU Radio's own example (gr-analog/examples/pll_freqdet_simple.grc). The 1/(2*pi) constant is pre-computed because multiply_const_vxx's dtype template is not resolved by the editor.",
+    "category": "Analog signals",
+    "state": "runs"
+  },
+  {
+    "name": "analog/sampling_aliasing",
+    "title": "Nyquist Sampling and Aliasing",
+    "description": "Move a tone past half the sample rate and see it come back at the wrong frequency.",
+    "category": "Analog signals",
+    "state": "runs"
+  },
+  {
+    "name": "audio/FM_stereo_receiver_with_rds_and_sca",
+    "title": "FM stereo receiver with rds and sca",
+    "description": "FM stereo receiver with rds and sca from recording. Needs about 2.8 GB of free memory.",
+    "category": "Audio",
+    "state": "runs"
+  },
+  {
+    "name": "audio/audio_freq_shifter_using_mic",
+    "title": "Audio Frequency Shifter",
+    "description": "This is a really simple audio frequency shifter",
+    "category": "Audio",
+    "state": "needs-other",
+    "reason": "Uses the microphone"
+  },
+  {
+    "name": "audio/audio_tone",
+    "title": "Audio Tone Generator",
+    "description": "A tone played through the computer's speakers, with live frequency and volume controls",
+    "category": "Audio",
+    "state": "runs"
+  },
+  {
+    "name": "audio/fm_receiver_recording",
+    "title": "FM Receiver from Recording",
+    "description": "Broadcast FM receiver - a hosted 250 kHz IQ recording demodulated to audio and played through the speakers, with a live volume control",
+    "category": "Audio",
+    "state": "runs"
+  },
+  {
+    "name": "audio/fm_receiver_rtlsdr",
+    "title": "FM Receiver from RTL SDR",
+    "description": "Broadcast FM receiver using RTL SDR",
+    "category": "Audio",
+    "state": "needs-usb",
+    "reason": "RTL-SDR"
+  },
+  {
+    "name": "audio/microphone_spectrum",
+    "title": "Microphone Spectrum",
+    "description": "Live spectrum and waveform of whatever the computer's microphone hears",
+    "category": "Audio",
+    "state": "needs-other",
+    "reason": "Uses the microphone"
+  },
+  {
+    "name": "audio/samsonic_keyboard",
+    "title": "SamSonic Musical Keyboard",
+    "description": "Play synth notes and chords on the SamSonic musical keyboard",
+    "category": "Audio",
+    "state": "runs"
+  },
+  {
+    "name": "blocks/Impulse_Generation_by_IFFT",
+    "title": "Impulse Generation by IFFT",
+    "description": "This GNU Radio flowchart demonstrates time-domain impulse generation from a flat frequency spectrum using an Inverse Fast Fourier Transform",
+    "category": "Building blocks",
+    "state": "runs"
+  },
+  {
+    "name": "blocks/Noise_Distribution_Analyzer",
+    "title": "Noise Distribution Analyzer",
+    "description": "An interactive signal processing application for generating and analyzing Impulsive, Uniform, Laplacian, and Gaussian noise signals. It provides real-time amplitude histograms, time-domain waveforms, and frequency-domain relative gain spectra with adjustable controls for amplitude, mean, number of points, and histogram bins",
+    "category": "Building blocks",
+    "state": "runs"
+  },
+  {
+    "name": "blocks/block_interleaver",
+    "title": "Block Interleaver Example",
+    "description": "Adapted from GNU Radio's own example (gr-blocks/examples/block_interleaver.grc). The numpy-built index permutation is inlined as a literal.",
+    "category": "Building blocks",
+    "state": "runs"
+  },
+  {
+    "name": "blocks/demonstrate_throttle",
+    "title": "Demonstrating the effect of a Throttle block",
+    "description": "Adapted from GNU Radio's own example (gr-blocks/examples/demonstrate_throttle.grc).",
+    "category": "Building blocks",
+    "state": "runs"
+  },
+  {
+    "name": "blocks/function_probe_moving_target",
+    "title": "Moving Target with a Function Probe",
+    "description": "A noise radar whose target moves on its own: a Function Probe reads a slow sine wave out of a Probe Signal block, and the Delay block follows it while the flowgraph runs.",
+    "category": "Building blocks",
+    "state": "runs"
+  },
+  {
+    "name": "blocks/peak_detector2",
+    "title": "Peak Detector Demo",
+    "description": "Adapted from GNU Radio's own example (gr-blocks/examples/peak_detector2.grc).",
+    "category": "Building blocks",
+    "state": "runs"
+  },
+  {
+    "name": "blocks/probe_rate",
+    "title": "Probe the rate of the Null Source",
+    "description": "Adapted from GNU Radio's own example (gr-blocks/examples/probe_rate_message_debug.grc).",
+    "category": "Building blocks",
+    "state": "runs"
+  },
+  {
+    "name": "blocks/ridiculous_complexity",
+    "title": "Ridiculously High Flowgraph Complexity",
+    "description": "A deliberately extreme but runnable signal-processing maze built to rack up bals—a whole lot of Bálints—across a chaotic mix of simple operations and scalar stream types.",
+    "category": "Building blocks",
+    "state": "runs"
+  },
+  {
+    "name": "blocks/selector",
+    "title": "Selector Demo",
+    "description": "Adapted from GNU Radio's own example (gr-blocks/examples/selector.grc). Reduced to one output so no sink sits idle; input_index still selects between three sources live.",
+    "category": "Building blocks",
+    "state": "runs"
+  },
+  {
+    "name": "blocks/simple_copy",
+    "title": "Simple Copy Demo",
+    "description": "Adapted from GNU Radio's own example (gr-blocks/examples/ctrlport/simple_copy.grc). The Copy block is enabled (upstream toggles it from an external ControlPort script).",
+    "category": "Building blocks",
+    "state": "runs"
+  },
+  {
+    "name": "blocks/stream_demux",
+    "title": "Stream Demux demo",
+    "description": "Adapted from GNU Radio's own example (gr-blocks/examples/stream_demux_demo.grc).",
+    "category": "Building blocks",
+    "state": "runs"
+  },
+  {
+    "name": "blocks/stream_mux",
+    "title": "Stream Mux demo",
+    "description": "Adapted from GNU Radio's own example (gr-blocks/examples/stream_mux_demo.grc).",
+    "category": "Building blocks",
+    "state": "runs"
+  },
+  {
+    "name": "blocks/tag_propagation",
+    "title": "Tag Propagation Demo",
+    "description": "Adapted from GNU Radio's own example (gr-blocks/examples/tags/test_tag_prop.grc).",
+    "category": "Building blocks",
+    "state": "runs"
+  },
+  {
+    "name": "blocks/variables_and_messages",
+    "title": "Variables and Messages",
+    "description": "A flowgraph variable crossing into and out of the message domain. Message Pair to Var moves the frequency slider whenever a message pair (freq . value) arrives -- from the strobe every four seconds, or from the button -- and Variable to Message announces every change of that slider, by hand or by message, as a pair Message Debug prints.",
+    "category": "Building blocks",
+    "state": "runs"
+  },
+  {
+    "name": "blocks/vector_source_with_tags",
+    "title": "Vector Source With Tags Demo",
+    "description": "Adapted from GNU Radio's own example (gr-blocks/examples/vector_source_with_tags.grc).",
+    "category": "Building blocks",
+    "state": "runs"
+  },
+  {
+    "name": "blocks/virtual_source_sink",
+    "title": "Virtual Source and Virtual Sink",
+    "description": "A 440 Hz complex tone reaches two sinks through a virtual stream. The Virtual Sink collects the stream under the Stream ID \"tone\" and the Virtual Source with the same ID distributes it; the runner resolves the pair into direct connections, exactly as desktop GRC does.",
+    "category": "Building blocks",
+    "state": "runs"
+  },
+  {
+    "name": "channels/dynamic_channel_model",
+    "title": "A Tone Through a Dynamic Channel",
+    "description": "A pure tone through gr-channels' Dynamic Channel Model, a frequency-selective fading channel plus random-walk carrier and sample-rate offsets and AWGN, with the Doppler, CFO step and noise as live controls. Watch the tone wander in the waterfall.",
+    "category": "Channel effects",
+    "state": "runs"
+  },
+  {
+    "name": "channels/multipath_fading_flat_vs_selective",
+    "title": "Flat vs Frequency-Selective Fading",
+    "description": "A radio channel with three paths: the echoes cut deep notches into the spectrum, and they move faster the faster you do.",
+    "category": "Channel effects",
+    "state": "runs"
+  },
+  {
+    "name": "channels/radio_impairments",
+    "title": "Radio Impairments on a Tone",
+    "description": "A clean tone through gr-channels' Radio Impairments Model, every knob a live control. IQ imbalance raises an image at the mirror frequency, DC offset a spike at the carrier, the distortion orders put harmonics on the spectrum, and phase noise smears the skirt.",
+    "category": "Channel effects",
+    "state": "runs"
+  },
+  {
+    "name": "channels/spectrum_analyzer",
+    "title": "Spectrum Analyzer Demo",
+    "description": "Adapted from GNU Radio's own example (gr-channels/examples/demo_spec_an.grc).",
+    "category": "Channel effects",
+    "state": "runs"
+  },
+  {
+    "name": "digital/burst_shaper",
+    "title": "Burst Shaping and PDU Extraction",
+    "description": "Adapted from GNU Radio's own example (gr-digital/examples/burst_shaper.grc). The packet_len tag comes from Stream to Tagged Stream instead of gr.python_to_tag(), and the shaping window is inlined.",
+    "category": "Digital modulation",
+    "state": "runs"
+  },
+  {
+    "name": "digital/burst_tagger",
+    "title": "Burst Tagger Demo",
+    "description": "Adapted from GNU Radio's own example (gr-digital/examples/packet/burst_tagger.grc).",
+    "category": "Digital modulation",
+    "state": "runs"
+  },
+  {
+    "name": "digital/constellation_encode_decode",
+    "title": "Constellation Encoder and Decoder",
+    "description": "Adapted from GNU Radio's own example (gr-digital/examples/demod/constellation_encode_decode.grc). The random payload is a fixed repeating pattern.",
+    "category": "Digital modulation",
+    "state": "runs"
+  },
+  {
+    "name": "digital/digital_modulation_constellations",
+    "title": "BPSK vs QPSK vs 16-QAM",
+    "description": "Three modulations with the same noise side by side: the more bits per symbol, the sooner the points run into each other.",
+    "category": "Digital modulation",
+    "state": "runs"
+  },
+  {
+    "name": "digital/digital_modulation_fsk",
+    "title": "4-FSK and Frequency Spacing",
+    "description": "Four tones carry two bits each. Change their spacing and watch the spectrum spread or run together.",
+    "category": "Digital modulation",
+    "state": "runs"
+  },
+  {
+    "name": "digital/gnuradio_dot_org_example",
+    "title": "GNU Radio.org Example",
+    "description": "8PSK with added noise, adjustable via range widget",
+    "category": "Digital modulation",
+    "state": "runs"
+  },
+  {
+    "name": "digital/psk_constellation",
+    "title": "PSK Tx with Constellation",
+    "description": "8PSK with added noise, adjustable via range widget",
+    "category": "Digital modulation",
+    "state": "runs"
+  },
+  {
+    "name": "digital/qam_loopback",
+    "title": "16-QAM Modem Loopback",
+    "description": "Random bytes through QAM Mod, a noisy channel with a frequency offset, and QAM Demod. The constellation sink shows the 16 points after the channel; raise the noise or the offset to watch them smear and the demodulated bits go wrong. The time sink shows the sent bits above the received ones -- slide Align until they line up, since the modem's filters and clock recovery delay the stream.",
+    "category": "Digital modulation",
+    "state": "runs"
+  },
+  {
+    "name": "digital/synchronization_bpsk_recovery",
+    "title": "BPSK Timing and Frequency Synchronization",
+    "description": "Give a BPSK signal a frequency and a timing offset, and watch the receiver find its way back to two clean points.",
+    "category": "Digital modulation",
+    "state": "runs"
+  },
+  {
+    "name": "digital/welcome_example",
+    "title": "PSK Tx with Constellation",
+    "description": "8PSK with added noise, adjustable via range widget",
+    "category": "Digital modulation",
+    "state": "runs"
+  },
+  {
+    "name": "dtv/atsc_tx",
+    "title": "ATSC Transmitter Demo",
+    "description": "Adapted from GNU Radio's own example (gr-dtv/examples/file_atsc_tx.grc). Driven by a random byte source instead of the advatsc.ts capture, and the virtual sink/source pair is inlined.",
+    "category": "Broadcast radio and TV",
+    "state": "runs"
+  },
+  {
+    "name": "filter/filters_lowpass_interference",
+    "title": "Low-Pass Filtering Out an Interferer",
+    "description": "Remove a strong neighbour with a low-pass filter: set cutoff and transition width, and see how many taps that costs.",
+    "category": "Filters",
+    "state": "runs"
+  },
+  {
+    "name": "filter/ichar_decimator",
+    "title": "IChar Decimator",
+    "description": "Adapted from GNU Radio's own example (gr-filter/examples/test_ichar_decim.grc).",
+    "category": "Filters",
+    "state": "runs"
+  },
+  {
+    "name": "filter/pulse_shaping_rrc_eye",
+    "title": "RRC Pulse Shaping, Eye Diagram, and Sampling Instant",
+    "description": "Shape pulses with a root raised cosine filter, and find the moment to sample in the eye diagram.",
+    "category": "Filters",
+    "state": "runs"
+  },
+  {
+    "name": "filter/resampler",
+    "title": "Rational Resampler Demo",
+    "description": "Adapted from GNU Radio's own example (gr-filter/examples/resampler_demo.grc). The QT GUI Label variables become plain variables so their values survive.",
+    "category": "Filters",
+    "state": "runs"
+  },
+  {
+    "name": "filter/sampling_dc_spike_offset_tuning",
+    "title": "DC Spike and Offset Tuning",
+    "description": "The spike in the middle of nearly every SDR spectrum, and how tuning beside the signal avoids it.",
+    "category": "Filters",
+    "state": "runs"
+  },
+  {
+    "name": "gr-adsb/adsb_playback",
+    "title": "ADS-B Playback",
+    "description": "Replays captured Mode S extended squitters through the ADS-B Decoder, no radio needed.",
+    "category": "Aircraft, ships and radar",
+    "state": "runs"
+  },
+  {
+    "name": "gr-adsb/adsb_receiver",
+    "title": "ADS-B Receiver",
+    "description": "Receives 1090 MHz ADS-B from an RTL-SDR and decodes the aircraft around you.",
+    "category": "Aircraft, ships and radar",
+    "state": "needs-usb",
+    "reason": "RTL-SDR"
+  },
+  {
+    "name": "gr-adsb/adsb_recording",
+    "title": "ADS-B from a Recording",
+    "description": "Decodes aircraft near Washington, DC from a hosted 1090 MHz ADS-B recording made at 49 dB gain, no radio needed.",
+    "category": "Aircraft, ships and radar",
+    "state": "runs"
+  },
+  {
+    "name": "gr-adsb/adsb_recording2",
+    "title": "ADS-B from an SDRangel Recording",
+    "description": "Decodes aircraft from a hosted 2.4 Msps SDRangel ADS-B recording, no radio needed.",
+    "category": "Aircraft, ships and radar",
+    "state": "runs"
+  },
+  {
+    "name": "gr-ais/ais_receiver",
+    "title": "AIS Receiver",
+    "description": "Decodes AIS position reports from ships in the hosted 250 kS/s SDRangel recording centered on 162 MHz. Two Frequency Xlating FIR Filters select channel A (161.975 MHz) and channel B (162.025 MHz) at 50 kS/s, gr-ais's AIS Demod recovers the GMSK bits of each, HDLC Deframer checks the CRC of every burst, AIS PDU to NMEA prints the !AIVDM sentences to the console, and the AIS Map plots every vessel on the Thames estuary as its reports arrive. The receive chain is upstream's ais_rx tool, block by block.",
+    "category": "Aircraft, ships and radar",
+    "state": "runs"
+  },
+  {
+    "name": "gr-bbc/bbc_concurrent_codes",
+    "title": "BBC Concurrent Codes",
+    "description": "Two messages OR'd into one codeword, both recovered.",
+    "category": "Codes that survive jamming",
+    "state": "runs"
+  },
+  {
+    "name": "gr-bbc/bbc_fhss_control",
+    "title": "BBC Frequency Hop Control",
+    "description": "A jam-resistant BBC control channel that commands a frequency hop.",
+    "category": "Codes that survive jamming",
+    "state": "runs"
+  },
+  {
+    "name": "gr-bbc/bbc_loopback",
+    "title": "BBC Loopback",
+    "description": "Encode a message with BBC and decode it straight back.",
+    "category": "Codes that survive jamming",
+    "state": "runs"
+  },
+  {
+    "name": "gr-bbc/bbc_ook_jammed",
+    "title": "BBC over OOK with a Jammer",
+    "description": "BBC over OOK, recovered while a stronger jammer floods the channel with marks.",
+    "category": "Codes that survive jamming",
+    "state": "runs"
+  },
+  {
+    "name": "gr-bbc/bbc_zmq_bridge",
+    "title": "BBC ZeroMQ Bridge (Browser Adaptation)",
+    "description": "Browser adaptation of the upstream ZeroMQ bridge. A browser tab cannot open ZeroMQ sockets, so an in-page vector source and Message Debug demonstrate the same codeword-in/message-out boundary.",
+    "category": "Codes that survive jamming",
+    "state": "runs"
+  },
+  {
+    "name": "gr-correctiq/dc_spike_correction",
+    "title": "gr-correctiq DC Spike Correction",
+    "description": "A synthetic direct-conversion receiver signal with a controllable DC offset. The blue trace is the raw spectrum, whose offset appears as a spike at 0 Hz; the red trace passes through gr-correctiq's continuously adapting estimator, which removes the spike without offset tuning. Change DC offset amplitude while the graph runs to watch the correction follow it.",
+    "category": "Filters",
+    "state": "runs"
+  },
+  {
+    "name": "gr-droneid/droneid_mavic3",
+    "title": "DJI DroneID frame detector — Mavic 3 Classic recordings",
+    "description": "Detects a DroneID frame in either of two 40 MS/s DJI Mavic 3 Classic SigMF recordings by correlating the root-600 Zadoff-Chu preamble. The cut19.51 File Source is enabled and cut21.99 is disabled; swap their enable states to test the other recording. Each source reads only the first 400,000 samples (10 ms), which contains its frame and keeps the R2 transfer small. These short cuts do not preserve the roughly 640 ms transmission cadence of a continuous capture.",
+    "category": "Wi-Fi, LoRa, phones and drones",
+    "state": "runs"
+  },
+  {
+    "name": "gr-droneid/droneid_mini_2",
+    "title": "DJI DroneID frame detector — Mini 2 recording",
+    "description": "Detects DroneID frames in the public 50 MS/s DJI Mini 2 IQ artifact by correlating its root-600 Zadoff-Chu preamble. Message Debug counts the ten curated bursts in this file. In a continuous recording, successive \"Found burst\" sample offsets should be about 9,830,400 samples apart at 15.36 MS/s (roughly 640 ms); this shortened artifact does not preserve that cadence.",
+    "category": "Wi-Fi, LoRa, phones and drones",
+    "state": "needs-other",
+    "reason": "asks the internet: raw.githubusercontent.com"
+  },
+  {
+    "name": "gr-dvbs2/dvbs2_loopback",
+    "title": "DVB-S2 Transmitter and Receiver Loopback",
+    "description": "Browser-safe DVB-S2 short-frame QPSK transmitter and DVB-S2RX FEC receiver loopback",
+    "category": "Satellites",
+    "state": "runs"
+  },
+  {
+    "name": "gr-fosphor/fosphor_spectrum_waterfall",
+    "title": "Fosphor Spectrum and Waterfall",
+    "description": "Interactive real-time spectrum and waterfall display using gr-fosphor. A complex tone mixed with noise demonstrates fosphor's persistent color-density spectrum, live trace, and max hold. The browser uses WebGPU when available and automatically falls back to Qt 6 CPU plots; the editor console reports which renderer was selected.",
+    "category": "Displays and analyzers",
+    "state": "runs"
+  },
+  {
+    "name": "gr-ham/chu_time_signal",
+    "title": "CHU Time Signal Decoder",
+    "description": "Decodes the CHU shortwave time code from a 14670 kHz recording.",
+    "category": "Ham radio",
+    "state": "runs"
+  },
+  {
+    "name": "gr-ham/psk31_receiver",
+    "title": "PSK31 Receiver",
+    "description": "Decodes a PSK31 QSO from a 40 m recording of 7071 kHz.",
+    "category": "Ham radio",
+    "state": "runs"
+  },
+  {
+    "name": "gr-ham/varicode_loopback",
+    "title": "PSK31 Varicode Loopback",
+    "description": "Encodes a message to PSK31 varicode and decodes it straight back.",
+    "category": "Ham radio",
+    "state": "runs"
+  },
+  {
+    "name": "gr-hrpt/hrpt_noaa_synthetic_image",
+    "title": "HRPT NOAA Synthetic Image",
+    "description": "32 synthetic NOAA HRPT minor frames (32 AVHRR scan lines, carrying this repo's own logo on channel 2) that exercise the real noaa_hrpt_deframer and hrpt_image_sink blocks end to end. See example_flowgraphs/gr-hrpt/README.md for how the fixture was generated and why the PLL/bit-slicer stage is skipped here.",
+    "category": "Satellites",
+    "state": "needs-other",
+    "reason": "asks the internet: raw.githubusercontent.com"
+  },
+  {
+    "name": "gr-ieee802_11/wifi_receiver",
+    "title": "WiFi 802.11a Receiver",
+    "description": "Decodes IEEE 802.11a frames from a 20 MS/s recording and prints each MAC header.",
+    "category": "Wi-Fi, LoRa, phones and drones",
+    "state": "runs"
+  },
+  {
+    "name": "gr-ieee802_15_4/css_codeword_loopback",
+    "title": "IEEE 802.15.4 CSS Codeword Loopback",
+    "description": "Maps bits to CSS codewords and decodes them by minimum distance with gr-ieee802-15-4.",
+    "category": "Wi-Fi, LoRa, phones and drones",
+    "state": "runs"
+  },
+  {
+    "name": "gr-ieee802_15_4/qpsk_phase_loopback",
+    "title": "IEEE 802.15.4 QPSK Phase Loopback",
+    "description": "Maps all four QPSK symbol pairs to phase and recovers their I/Q values with gr-ieee802-15-4.",
+    "category": "Wi-Fi, LoRa, phones and drones",
+    "state": "runs"
+  },
+  {
+    "name": "gr-inspector/signal_detector",
+    "title": "gr-inspector Signal Detector",
+    "description": "Detects a narrowband tone in complex Gaussian noise with gr-inspector. Signal Detector calculates one 1024-bin periodogram at a time; Inspector GUI Sink plots it, overlays the detected RF map, and forwards that map to Message Debug. Enable Manual selection in the plot to drag a band instead.",
+    "category": "Displays and analyzers",
+    "state": "runs"
+  },
+  {
+    "name": "gr-iridium/iridium_prbs15_decoder_test",
+    "title": "Iridium PRBS15 Decoder Test",
+    "description": "Deterministic gr-iridium decoder sanity check using the upstream synthetic PRBS15 golden fixture. A successful run prints one 179-bit RAW frame at 100% confidence; the expected prefix is shown on the canvas and the full reference frame is pinned by gr-iridium's CI.",
+    "category": "Satellites",
+    "state": "runs"
+  },
+  {
+    "name": "gr-iridium/iridium_recording",
+    "title": "Iridium Recording Receiver",
+    "description": "Detects and demodulates Iridium downlink bursts from the hosted 12 MS/s iridium_cf32 SigMF recording. The FFT burst tagger finds transmissions across the capture, Burst Downmix isolates them at 250 kS/s, and the QPSK demodulator prints recovered RAW frames to the console for use with iridium-toolkit.",
+    "category": "Satellites",
+    "state": "runs"
+  },
+  {
+    "name": "gr-lora_sdr/lora_tx_rx_loopback",
+    "title": "LoRa Tx + Rx loopback",
+    "description": "A complete LoRa link in one tab: gr-lora_sdr's transmitter feeds its receiver through a noisy channel, and each decoded payload is printed below. Adapted from the module's own tx_rx_hier_functionality_check.",
+    "category": "Wi-Fi, LoRa, phones and drones",
+    "state": "runs"
+  },
+  {
+    "name": "gr-lte/lte_pss_sync_recording",
+    "title": "LTE PSS Synchronization from Recording",
+    "description": "Detects the LTE primary synchronization signal in a real 1.92 MS/s RTL-SDR downlink recording. The gr-lte chain estimates OFDM symbol timing from the cyclic prefix, extracts the central six resource blocks, identifies N_id_2, and prints the detected physical-layer identity to the console.",
+    "category": "Wi-Fi, LoRa, phones and drones",
+    "state": "runs"
+  },
+  {
+    "name": "gr-paint/paint_image_waterfall",
+    "title": "Paint a PNG Into a Waterfall",
+    "description": "Paint a PNG into a waterfall display. The image is fetched from this site; open the Image File Source properties and press Browse to paint a picture from your own computer instead.",
+    "category": "Pictures and radio",
+    "state": "runs"
+  },
+  {
+    "name": "gr-paint/paint_image_waterfall_jpeg",
+    "title": "Paint a JPEG Into a Waterfall",
+    "description": "Paint a JPEG into a waterfall display. Same flowgraph as the PNG example, on a lossily compressed image; open the Image File Source properties and press Browse to paint a picture from your own computer instead.",
+    "category": "Pictures and radio",
+    "state": "runs"
+  },
+  {
+    "name": "gr-paint/paint_image_waterfall_svg",
+    "title": "Paint an SVG Into a Waterfall",
+    "description": "Paint an SVG into a waterfall display. The browser rasterizes the vector art at the size the file declares, so this paints 288 pixels wide like the PNG and JPEG examples; press Browse in the Image File Source properties to paint a picture from your own computer instead.",
+    "category": "Pictures and radio",
+    "state": "runs"
+  },
+  {
+    "name": "gr-radar/fsk_radar_simulator",
+    "title": "FSK radar simulator",
+    "description": "An FSK radar measuring one simulated target: two alternating tones bounce off something 200 m away closing at 20 m/s, and the range and velocity that come back out are plotted live. Move the target with the two sliders and watch the measurement follow it. Adapted from gr-radar's own examples/simulation/simulator_fsk.grc.",
+    "category": "Aircraft, ships and radar",
+    "state": "runs"
+  },
+  {
+    "name": "gr-rds/rds_receiver",
+    "title": "RDS Receiver",
+    "description": "Decodes RDS from the 57 kHz subcarrier of a broadcast FM station.",
+    "category": "Broadcast radio and TV",
+    "state": "runs"
+  },
+  {
+    "name": "gr-satellites/satellites_afsk_demodulator_gomx1",
+    "title": "gr-satellites AFSK demodulator (GOMX-1)",
+    "description": "AFSK demodulator component fed by the GOMX-1 recording",
+    "category": "Satellites",
+    "state": "runs"
+  },
+  {
+    "name": "gr-satellites/satellites_ax100_deframer_1kunspf_tw1b",
+    "title": "gr-satellites AX100 deframer (1KUNS-PF, TW-1B)",
+    "description": "GOMspace AX100 deframer in both its modes: ASM+Golay on the 1KUNS-PF recording, Reed-Solomon on the TW-1B recording",
+    "category": "Satellites",
+    "state": "runs"
+  },
+  {
+    "name": "gr-satellites/satellites_ax25_afsk",
+    "title": "AX.25 AFSK loopback using gr-satellites",
+    "description": "AX.25 over AFSK, transmitted and received in one flowgraph",
+    "category": "Satellites",
+    "state": "runs"
+  },
+  {
+    "name": "gr-satellites/satellites_ax25_bpsk",
+    "title": "AX.25 BPSK loopback using gr-satellites",
+    "description": "AX.25 over BPSK, transmitted and received in one flowgraph",
+    "category": "Satellites",
+    "state": "runs"
+  },
+  {
+    "name": "gr-satellites/satellites_ax25_deframer_us01",
+    "title": "gr-satellites AX.25 deframer (US01)",
+    "description": "AX.25 deframer component fed by the US01 recording",
+    "category": "Satellites",
+    "state": "runs"
+  },
+  {
+    "name": "gr-satellites/satellites_bpsk_demodulator_lilacsat1",
+    "title": "gr-satellites BPSK demodulator (LilacSat-1)",
+    "description": "BPSK demodulator component fed by the LilacSat-1 recording",
+    "category": "Satellites",
+    "state": "runs"
+  },
+  {
+    "name": "gr-satellites/satellites_ccsds_deframer_by701_trisat",
+    "title": "gr-satellites CCSDS deframer (BY70-1, TRISAT)",
+    "description": "CCSDS concatenated deframer on two recordings: BY70-1 as upstream has it, and TRISAT, which decodes here. Needs about 3 GB of free memory.",
+    "category": "Satellites",
+    "state": "runs"
+  },
+  {
+    "name": "gr-satellites/satellites_fsk_demodulator_aausat4",
+    "title": "gr-satellites FSK demodulator (AAUSAT-4)",
+    "description": "FSK demodulator component fed by the AAUSAT-4 recording",
+    "category": "Satellites",
+    "state": "runs"
+  },
+  {
+    "name": "gr-satellites/satellites_image_receiver_lilacsat1",
+    "title": "gr-satellites LilacSat-1 image downlink",
+    "description": "LilacSat-1 image downlink: BPSK demodulator and LilacSat-1 deframer, printing the frames the image is carried in",
+    "category": "Satellites",
+    "state": "runs"
+  },
+  {
+    "name": "gr-satellites/satellites_kiss_transport_trisat",
+    "title": "gr-satellites frame transport (TRISAT)",
+    "description": "Deframed satellite frames timestamped for transport, in place of the Python KISS TCP transport",
+    "category": "Satellites",
+    "state": "runs"
+  },
+  {
+    "name": "gr-satellites/satellites_satellite_decoder_aausat4",
+    "title": "gr-satellites AAUSAT-4 decoder (assembled)",
+    "description": "What the all-in-one Satellite Decoder expands to for AAUSAT-4, assembled from primitives because the deframer is Python-only",
+    "category": "Satellites",
+    "state": "runs"
+  },
+  {
+    "name": "gr-satellites/satellites_telemetry_parser_gomx1",
+    "title": "gr-satellites telemetry chain (GOMX-1)",
+    "description": "GOMX-1 telemetry: U482C frames, dissected by Print CSP Header in place of the Python telemetry parser",
+    "category": "Satellites",
+    "state": "runs"
+  },
+  {
+    "name": "gr-satellites/satellites_u482c_deframer_gomx1",
+    "title": "gr-satellites U482C deframer (GOMX-1)",
+    "description": "GOMspace U482C deframer fed by the GOMX-1 recording",
+    "category": "Satellites",
+    "state": "runs"
+  },
+  {
+    "name": "gr-tempest/tempest_vga_recording",
+    "title": "TEMPEST from a VGA Recording",
+    "description": "Recovers the picture on a VGA monitor from a recording of the emissions its cable leaks (TEMPEST), using gr-tempest. The screen was 1024x768 @ 60 Hz, sampled at 30 MS/s by a USRP B200; only 620 of every 1344-pixel line fit in that bandwidth, so the recovered frame is 620 samples wide. Fine Sampling Synchronization locks to the line and frame periods, the two Delays pan the frame, Normalize Flow maps magnitude to 0..255 luma, and Framing crops the vertical blanking before the Video Sink paints it.",
+    "category": "Pictures and radio",
+    "state": "runs"
+  },
+  {
+    "name": "hackrf/hackrf_receive",
+    "title": "HackRF Receive Example",
+    "description": "Receive and display spectrum from a HackRF One over WebUSB.",
+    "category": "Live radio (USB)",
+    "state": "needs-usb",
+    "reason": "HackRF"
+  },
+  {
+    "name": "javascript/js_amplifier_model",
+    "title": "JavaScript Block - Amplifier Model",
+    "description": "Arbitrary DSP in JavaScript -- a power-amplifier model written as a JS Block, its distortion driven live by sliders, followed by the repository's Complex Soft Clipper",
+    "category": "Python and JavaScript blocks",
+    "state": "runs"
+  },
+  {
+    "name": "javascript/js_tags_and_messages",
+    "title": "JavaScript Block - Tags and Messages",
+    "description": "A JavaScript Block reads and rewrites stream tags while a shipped message-only JavaScript block adds metadata to a PDU.",
+    "category": "Python and JavaScript blocks",
+    "state": "runs"
+  },
+  {
+    "name": "ofdm/ofdm",
+    "title": "OFDM Loopback and Bit Error Counter",
+    "description": "OFDM tx and rx with packet rate counter. Needs about 2.5 GB of free memory.",
+    "category": "Digital modulation",
+    "state": "runs"
+  },
+  {
+    "name": "pdu/pdu_toolbox",
+    "title": "PDU Toolbox",
+    "description": "Every gr-pdu utility in one graph. Random PDUs are stamped with the system time, labelled, filtered on that label, measured for latency, stripped of the timestamp and split into metadata and payload; alongside, Tags To PDU frames a byte stream between its SOB and EOB tags.",
+    "category": "Building blocks",
+    "state": "runs"
+  },
+  {
+    "name": "pdu/take_skip_to_pdu",
+    "title": "Bursts with Take/Skip To PDU",
+    "description": "Cuts a stream into PDUs of Take samples, dropping Skip samples between them, then turns the PDUs back into a stream to see the bursts. Both counts are live controls; Message Debug prints each PDU's pdu_num.",
+    "category": "Building blocks",
+    "state": "runs"
+  },
+  {
+    "name": "plutosdr/plutosdr_receive",
+    "title": "PlutoSDR Receive Example",
+    "description": "Receive and display spectrum from an ADALM-PLUTO using stock firmware.",
+    "category": "Live radio (USB)",
+    "state": "needs-usb",
+    "reason": "PlutoSDR"
+  },
+  {
+    "name": "python/epy_soft_limiter",
+    "title": "Python Block - Soft Limiter",
+    "description": "Arbitrary Python DSP in the browser -- a soft limiter written as an Embedded Python Block, with its gain driven live by a slider",
+    "category": "Python and JavaScript blocks",
+    "state": "runs"
+  },
+  {
+    "name": "qtgui/combined_sink",
+    "title": "QT GUI Sink (all four plots)",
+    "description": "QT GUI Sink is the spectrum, waterfall, time and constellation plots in one tabbed widget rather than four blocks, which is the quickest way to look at an unfamiliar signal. Here it watches a noisy tone; the tabs along the top switch views and the whole widget shares one FFT.",
+    "category": "Displays and analyzers",
+    "state": "runs"
+  },
+  {
+    "name": "qtgui/control_widgets",
+    "title": "QT GUI Control Widgets",
+    "description": "Every QT GUI control widget in one flowgraph. The Numeric Entry retunes the tone and the Dial rides its level; the rest publish their state as messages, which the console pane prints. Each state control announces itself once when the flowgraph starts, so what the widgets show and what the graph believes agree before anything is touched.",
+    "category": "Displays and analyzers",
+    "state": "runs"
+  },
+  {
+    "name": "qtgui/eye_histogram_raster",
+    "title": "QT GUI Eye, Histogram and Time Raster Sinks",
+    "description": "Three of gr-qtgui's sinks looking at one BPSK signal. The Histogram Sink bins the noisy symbols, two humps at +/-1 whose overlap is the error rate; the Eye Sink folds the pulse-shaped version of the same stream at the symbol rate, so the opening of the eye is that margin seen in time; and the Time Raster Sink draws the bits themselves, one row of 32 at a time.",
+    "category": "Displays and analyzers",
+    "state": "runs"
+  },
+  {
+    "name": "qtgui/number_sink",
+    "title": "Number Sink Demo",
+    "description": "Adapted from GNU Radio's own example (gr-qtgui/examples/Number_Sink.grc).",
+    "category": "Displays and analyzers",
+    "state": "runs"
+  },
+  {
+    "name": "qtgui/vector_matrix_sinks",
+    "title": "QT GUI Vector and Matrix Sinks",
+    "description": "The two sinks that plot a whole vector at a time rather than a stream. Stream to Vector cuts the noisy tone into 256-sample frames; the Vector Sink draws one frame as a trace against its sample index, and the Matrix Sink draws the same 256 numbers as a 16x16 intensity grid, filled a row at a time.",
+    "category": "Displays and analyzers",
+    "state": "runs"
+  },
+  {
+    "name": "recordings/recording_waterfall",
+    "title": "Recording Waterfall Test",
+    "description": "Plays a hosted SigMF recording straight into a waterfall, to check the recording pipeline on its own.",
+    "category": "Displays and analyzers",
+    "state": "runs"
+  },
+  {
+    "name": "rtlsdr/rtlsdr_simple",
+    "title": "RTL-SDR Simple Example",
+    "description": "Tunes an RTL-SDR dongle and shows its spectrum and waterfall.",
+    "category": "Live radio (USB)",
+    "state": "needs-usb",
+    "reason": "RTL-SDR"
+  },
+  {
+    "name": "spectrum-analysis/bb60c",
+    "title": "Signal Hound BB60C Spectrum Analyzer",
+    "description": "Note the BB60C is in IQ streaming mode",
+    "category": "Displays and analyzers",
+    "state": "needs-usb",
+    "reason": "SignalHound"
+  },
+  {
+    "name": "spectrum-analysis/mmo_style_spectrum_analyzer",
+    "title": "MMO-Style Spectrum Analyzer",
+    "description": "Three independently fading signals across a simulated 1 MHz RF channel demonstrate the Spectrum Analyzer's MMO Mode with received-power health bars, leveling, damage effects, enemy classes, and a strongest-signal boss.",
+    "category": "Displays and analyzers",
+    "state": "runs"
+  },
+  {
+    "name": "spectrum-analysis/spectrum_analyzer",
+    "title": "Browser-Native Spectrum Analyzer",
+    "description": "Three distinct signals across a simulated 1 MHz RF channel demonstrate automatic detection, per-signal peak measurement, center frequency, and 99% occupied bandwidth.",
+    "category": "Displays and analyzers",
+    "state": "runs"
+  },
+  {
+    "name": "usrp/b2xx_spectrum_analyzer",
+    "title": "USRP B2xx Receive Example",
+    "description": "Receive and display spectrum from a USRP B2xx over WebUSB. Runs with no hardware: Device is set to the test generator fake:100000. To use a real USRP, open the USRP B2xx Source and pick a device. On a board that has not been used since it was powered on you will be asked twice, because it changes USB identity when its firmware loads, and the first run after that loads the FPGA image, which takes a few minutes.",
+    "category": "Displays and analyzers",
+    "state": "runs"
+  }
+]

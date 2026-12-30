@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<!-- The standalone app's home screen (DESIGN.md 8.1, 8.5). Served at
+     /app/start.html in both sites; RadioActivity opens it when given no
+     `example` extra (DESIGN.md 8.2). Works with no native bridge too, in an
+     ordinary desktop browser -- window.GnuRadioApp is checked, never assumed.
+
+     Contract this page expects from tools/make-site.mjs / tests/examples.mjs:
+       /example_flowgraphs/index.json        -- every flowgraph's .grc path
+       /example_flowgraphs/titles.json        -- name (no .grc) -> title
+       /example_flowgraphs/examples.json      -- [{ name, title, description,
+         category, state, reason }], state one of "runs" | "needs-usb" |
+         "needs-other" | "broken" (tests/examples.mjs). The small
+         variant has only the starters and no such file: then all of them are listed. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GNU Radio Offline</title>
+<link rel="stylesheet" href="/app/app.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <h1>GNU Radio Offline</h1>
+  <p id="cannot" class="gr-notice" hidden>This phone can't run flowgraphs inside the app, so they open in Chrome instead. That works offline too.</p>
+  <a class="gr-btn gr-btn-filled gr-wide" href="/">Open the editor</a>
+  <div class="gr-search"><input id="search" type="search" placeholder="Search flowgraphs" aria-label="Search flowgraphs" autocomplete="off"></div>
+  <p id="status" class="gr-why">Loading…</p>
+  <div id="lists"></div>
+
+  <details class="gr-cat" data-group="About this app">
+    <summary>About this app</summary>
+    <div class="gr-about">
+      <p>This is <strong>GNU Radio World</strong> by Marc Lichtman, packed so that it runs on a phone without internet. The app is unofficial: it was not made by GNU Radio World or the GNU Radio project.</p>
+      <p id="about-recordings"></p>
+      <p id="about-source">Licensed GPL-3.0-or-later. Source: github.com/777arc/gnuradio-world.</p>
+      <p><a href="/LICENSE">Licence</a><a href="/UPSTREAM-SOURCE.txt">Source and changes</a><a href="/app/check.html">Check this phone</a></p>
+    </div>
+  </details>
+</main>
+
+<dialog id="more" aria-labelledby="more-title">
+  <h2 id="more-title"></h2>
+  <p id="more-text"></p>
+  <button type="button" class="gr-btn gr-btn-filled gr-wide" id="more-run">Run</button>
+  <button type="button" class="gr-btn gr-wide" id="more-edit">Open in the editor</button>
+  <button type="button" class="gr-btn gr-wide" id="more-chrome">Open in Chrome</button>
+</dialog>
+<script src="/app/app.js"></script>
+<script>
+// The starter flowgraphs (tools/starter.mjs), which stand first.
+const STARTERS = ['filter/sampling_dc_spike_offset_tuning', 'filter/pulse_shaping_rrc_eye', 'filter/filters_lowpass_interference',
+  'digital/synchronization_bpsk_recovery', 'digital/digital_modulation_fsk', 'digital/digital_modulation_constellations',
+  'channels/multipath_fading_flat_vs_selective', 'audio/fm_receiver_recording', 'analog/sampling_aliasing',
+  'analog/noise_awgn_psd', 'analog/frequency_domain_windowing'];
+const $ = (id) => document.getElementById(id);
+const canRun = grIsolated();
+const json = (path, otherwise) => fetch(path).then((r) => (r.ok ? r.json() : otherwise)).catch(() => otherwise);
+
+const make = (tag, className, text) => { const e = document.createElement(tag); e.className = className; if (text) e.textContent = text; return e; };
+
+// A radio on the USB port can only be reached from Chrome.
+const run = (item) => (item.state === 'needs-usb' || !canRun ? grOpenInChrome(item.name) : grOpenHere(item.name));
+
+// ---- the "more" sheet: Back closes it, like every sheet on the phone
+let shown = null;
+function showMore(item) {
+  shown = item;
+  $('more-title').textContent = item.title;
+  $('more-text').textContent = item.full;
+  $('more-run').hidden = item.state === 'needs-usb' || !canRun;
+  $('more-chrome').hidden = !grApp();
+  history.pushState({ more: true }, '');
+  $('more').showModal();
+}
+const closeMore = () => { if (history.state?.more) history.back(); else $('more').close(); };
+window.addEventListener('popstate', () => $('more').close());
+$('more').addEventListener('cancel', (e) => { e.preventDefault(); closeMore(); });
+$('more').addEventListener('click', (e) => { if (e.target === $('more')) closeMore(); }); // beside the sheet
+// The sheet's own step in the history has to go first, or Back from the flowgraph would only close the sheet.
+function leave(go) {
+  window.addEventListener('popstate', () => setTimeout(go), { once: true });
+  history.back();
+}
+$('more-run').onclick = () => leave(() => run(shown));
+$('more-edit').onclick = () => leave(() => { location.href = '/#example=' + encodeURIComponent(shown.name); });
+$('more-chrome').onclick = () => leave(() => grOpenInChrome(shown.name));
+
+// ---- the lists
+const plain = (text) => text.toLowerCase().replace(/[-_]/g, ''); // "wifi" has to find "Wi-Fi"
+function row(item) {
+  const e = make('div', 'gr-item');
+  const open = make('button', 'gr-open');
+  open.type = 'button'; open.onclick = () => run(item);
+  open.append(make('span', 'gr-name', item.title));
+  if (item.note) open.append(make('span', 'gr-note', item.note));
+  if (item.description) open.append(make('span', 'gr-desc', item.description));
+  const more = make('button', 'gr-more');
+  more.type = 'button'; more.onclick = () => showMore(item);
+  more.setAttribute('aria-label', 'More for ' + item.title);
+  more.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+  e.append(open, more);
+  e.dataset.search = plain([item.title, item.name, item.full, item.note].join(' '));
+  return e;
+}
+function group(name, items, intro) {
+  if (!items.length) return;
+  const e = make('details', 'gr-cat'), head = document.createElement('summary');
+  e.dataset.group = name;
+  head.append(name, make('span', 'gr-count', items.length));
+  e.append(head);
+  if (intro) e.append(make('p', 'gr-why', intro));
+  e.append(...items.map(row));
+  $('lists').append(e);
+}
+
+function search() {
+  const words = plain($('search').value).split(/\s+/).filter(Boolean);
+  let hits = 0;
+  for (const g of $('lists').children) {
+    let here = 0;
+    for (const e of g.querySelectorAll('.gr-item')) { e.hidden = !words.every((w) => e.dataset.search.includes(w)); if (!e.hidden) here++; }
+    g.hidden = !here; hits += here;
+    g.querySelector('.gr-count').textContent = here;
+    if (words.length) { g.dataset.was ??= g.open; g.open = true; } else if (g.dataset.was) { g.open = g.dataset.was === 'true'; delete g.dataset.was; }
+  }
+  $('status').hidden = !!hits;
+  $('status').textContent = 'Nothing found. Try one word, such as FM, filter or satellite.';
+}
+
+// Opening a flowgraph leaves this page, and Back loads it again: it has to look as it did.
+const KEY = 'gr-start';
+const remember = () => sessionStorage.setItem(KEY, JSON.stringify({ q: $('search').value, y: scrollY,
+  open: [...document.querySelectorAll('.gr-cat')].filter((g) => (g.dataset.was ?? String(g.open)) === 'true').map((g) => g.dataset.group) }));
+function putBack() {
+  const was = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+  if (!was) return;
+  for (const g of document.querySelectorAll('.gr-cat')) g.open = was.open.includes(g.dataset.group);
+  $('search').value = was.q;
+  if (was.q) search();
+  scrollTo(0, was.y);
+}
+
+async function start() {
+  history.scrollRestoration = 'manual';
+  $('cannot').hidden = canRun;
+  const [index, titles, sorted] = await Promise.all([json('/example_flowgraphs/index.json', []), json('/example_flowgraphs/titles.json', {}), json('/example_flowgraphs/examples.json', null)]);
+  const all = (sorted ?? index.map((f) => ({ name: f.replace(/\.grc$/, ''), state: 'runs', category: 'Examples' }))).map((e) => ({ ...e,
+    title: e.title || titles[e.name] || e.name, full: e.description || '',
+    description: (e.description || '').replace(/^Adapted from GNU Radio's own example[^.]*(\.\w+[^.]*)*\.( |$)/, ''),
+    note: e.state === 'needs-usb' ? 'Needs: ' + e.reason : e.state === 'needs-other' ? e.reason : '' }));
+  const byName = new Map(all.map((e) => [e.name, e]));
+  group('First steps', STARTERS.map((n) => byName.get(n)).filter(Boolean));
+  $('lists').firstElementChild?.setAttribute('open', '');
+  const others = all.filter((e) => !STARTERS.includes(e.name) && (e.state === 'runs' || (e.state === 'needs-other' && e.reason === 'Uses the microphone')));
+  for (const c of [...new Set(others.map((e) => e.category))].sort()) group(c, others.filter((e) => e.category === c));
+  if (grApp()) group('With a radio on the USB port', all.filter((e) => e.state === 'needs-usb'), 'These open in Chrome, which can reach the USB port. Not tested with a real radio.');
+  $('status').hidden = true;
+  $('search').addEventListener('input', () => { search(); remember(); });
+  putBack();
+  addEventListener('scroll', remember, { passive: true });
+  for (const g of document.querySelectorAll('.gr-cat')) g.addEventListener('toggle', remember);
+}
+start().catch((e) => { $('status').hidden = false; $('status').textContent = 'Could not load the list: ' + e.message; });
+
+json('/recordings/index.json', []).then((all) => {
+  const by = [...new Set(all.map((r) => r.author).filter(Boolean))].sort();
+  if (all.length) $('about-recordings').textContent = all.length + ' radio recordings by ' + by.join(', ') + '. The editor shows the author, description and licence of each. Long ones are shortened.';
+});
+fetch('/UPSTREAM-SOURCE.txt').then((r) => r.text()).then((t) => {
+  const commit = /commit (\S+)/.exec(t)?.[1];
+  if (commit) $('about-source').textContent = 'Licensed GPL-3.0-or-later. Source: github.com/777arc/gnuradio-world, commit ' + commit.slice(0, 7) + '.';
+}).catch(() => {});
+</script>
+</body>
+</html>

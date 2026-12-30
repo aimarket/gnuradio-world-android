@@ -1,0 +1,46 @@
+apply plugin: 'com.android.application'
+
+// DESIGN.md section 8.1: the standalone app -- manifest, icon, launcher,
+// signing only; all logic lives in :radio (app/radio). Debug suffix ".debug"
+// lets a debug build install next to a release build (tools/build-apk.sh).
+android {
+    namespace = "local.gnuradioworld"
+    compileSdk = 36
+    defaultConfig {
+        applicationId "local.gnuradioworld"
+        minSdkVersion 29
+        targetSdkVersion 36
+        versionCode (System.getenv("APP_CODE") ? System.getenv("APP_CODE") as int : 1)
+        versionName "1.0." + (System.getenv("APP_CODE") ?: "0")
+    }
+    androidResources {
+        // Stored as is, the big files are read straight from the app and in parts (SiteFiles.open). This has to
+        // stand here: in a library the setting has no effect on the finished app.
+        noCompress "wasm", "data", "whl", "zip", "runner.js"
+    }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv("APP_KEYSTORE") ?: "missing.jks")
+            storePassword System.getenv("APP_STORE_PASSWORD")
+            keyAlias "app"
+            keyPassword System.getenv("APP_STORE_PASSWORD")
+        }
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix ".debug"
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation project(':radio')
+}

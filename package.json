@@ -1,0 +1,9 @@
+{
+  "name": "gnuradio-world-android",
+  "private": true,
+  "description": "GNU Radio World as an Android app that works without internet",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "devDependencies": { "playwright-core": "1.66.1" }
+}

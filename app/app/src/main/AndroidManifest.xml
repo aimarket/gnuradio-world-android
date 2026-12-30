@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DESIGN.md section 8.1/8.2: the standalone app. Adds its own launcher
+     intent-filter to RadioActivity (declared by app/radio) and moves it and
+     ServeService back to this app's normal process - an app that embeds the
+     library keeps them in ":radio" instead (app/radio's own manifest). Also the only place
+     that asks for the microphone permission (DESIGN.md section 8.2: "only in
+     the standalone app"). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
+    <application
+        android:allowBackup="false"
+        android:label="GNU Radio Offline"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:theme="@style/Theme.Radio">
+
+        <activity
+            android:name="local.gnuradioworld.RadioActivity"
+            android:exported="true"
+            android:process="${applicationId}"
+            tools:replace="android:exported,android:process">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name="local.gnuradioworld.ServeService"
+            android:process="${applicationId}"
+            tools:replace="android:process" />
+    </application>
+</manifest>

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!-- DESIGN.md section 8.2: "If a page finds crossOriginIsolated false it
+     goes to /app/fallback.html#example=...", which says so in one sentence
+     and offers Chrome (works offline too). -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Can't run this here</title>
+<link rel="stylesheet" href="/app/app.css">
+</head>
+<body>
+<main>
+  <h1>This phone can't run it here</h1>
+  <p>This WebView doesn't support what flowgraphs need. Try opening it in Chrome instead — it works offline too.</p>
+  <p class="gr-row">
+    <button id="chrome" class="gr-btn gr-btn-filled" type="button">Open in Chrome</button>
+    <a class="gr-btn" href="/app/start.html">Back to the list</a>
+  </p>
+</main>
+<script src="/app/app.js"></script>
+<script>
+const example = decodeURIComponent(location.hash.replace(/^#example=/, ''));
+const chromeBtn = document.getElementById('chrome');
+if (grApp() && example) chromeBtn.onclick = () => grOpenInChrome(example);
+else chromeBtn.classList.add('gr-btn-disabled');
+</script>
+</body>
+</html>

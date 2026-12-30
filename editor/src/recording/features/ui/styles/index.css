@@ -1,0 +1,32 @@
+/* Copyright (c) 2022 Microsoft Corporation */
+
+/* Copyright (c) 2023 Marc Lichtman */
+
+/* Licensed under the MIT License */
+
+.no-spin::-webkit-inner-spin-button,
+.no-spin::-webkit-outer-spin-button {
+  appearance: none !important;
+  margin: 0 !important;
+}
+
+.no-spin {
+  appearance: textfield !important;
+}
+
+.hide {
+  position: absolute;
+  opacity: 0;
+  z-index: -100;
+  white-space: pre;
+}
+
+.input-autosize {
+  min-width: 1px;
+  padding: 0;
+  max-width: 300px;
+}
+
+.input-number {
+  max-width: 74px;
+}

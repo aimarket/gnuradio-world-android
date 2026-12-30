@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<!-- "Check this phone" (DESIGN.md section 3/8.2). Same primitives
+     (crossOriginIsolated / SharedArrayBuffer / shared growable
+     WebAssembly.Memory / workers through Atomics) as the original test
+     harness, reporting in plain words with a verdict first, plus a Copy
+     report button. The report holds nothing personal and nothing here is
+     sent anywhere. window.GnuRadioApp.info() is the only native bridge used
+     -- facts JS cannot see on its own (WebView/Android version, whether the
+     allowlist APIs exist on this device) -- and is optional: this page also
+     works opened in a plain browser. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Check this phone</title>
+<link rel="stylesheet" href="/app/app.css">
+</head>
+<body>
+<main>
+  <nav class="gr-top"><a href="/app/start.html">&larr; Back</a></nav>
+  <h1>Check this phone</h1>
+  <div id="verdict" class="gr-verdict">Checking…</div>
+  <dl id="facts" class="gr-facts"></dl>
+  <button id="copy" class="gr-btn gr-btn-filled">Copy report</button>
+  <pre id="raw" class="gr-raw"></pre>
+</main>
+<script src="/app/app.js"></script>
+<script>
+const report = {};
+function fact(label, value) {
+  report[label] = value;
+  const dl = document.getElementById('facts');
+  const dt = document.createElement('dt'); dt.textContent = label;
+  const dd = document.createElement('dd'); dd.textContent = String(value);
+  dl.append(dt, dd);
+}
+
+const ua = navigator.userAgent;
+const chromeMatch = ua.match(/Chrome\/([\d.]+)/);
+const androidMatch = ua.match(/Android ([\d.]+)/);
+fact('WebView (Chrome) version', chromeMatch ? chromeMatch[1] : 'unknown');
+fact('Android version', androidMatch ? androidMatch[1] : 'unknown');
+
+const nativeInfo = grInfo();
+fact('app', nativeInfo ? nativeInfo.app : 'unknown (no native bridge -- opened in a plain browser)');
+fact('allowlist APIs present on this WebView', nativeInfo ? nativeInfo.isolationSupported : 'unknown (no native bridge)');
+
+const crossOriginIsolated = grIsolated();
+fact('crossOriginIsolated', crossOriginIsolated);
+fact('SharedArrayBuffer', typeof SharedArrayBuffer !== 'undefined');
+
+let wasmMemOk = false, wasmMemGrew = false, wasmMemError = '';
+try {
+  // DESIGN.md section 3's exact numbers: 256 MB initial, growable to 2 GB
+  // (64 KiB pages: 4096 initial, 32768 maximum).
+  const mem = new WebAssembly.Memory({ initial: 4096, maximum: 32768, shared: true });
+  wasmMemOk = true;
+  mem.grow(1);
+  wasmMemGrew = true;
+} catch (e) { wasmMemError = String(e); }
+fact('256 MB shared WebAssembly.Memory, growable', (wasmMemOk && wasmMemGrew ? 'yes' : 'no') + (wasmMemError ? ' (' + wasmMemError + ')' : ''));
+
+function finish(workersAnswered, t1, t4) {
+  const verdictEl = document.getElementById('verdict');
+  const good = crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined' && wasmMemOk && wasmMemGrew && workersAnswered >= 20;
+  verdictEl.textContent = good
+    ? 'This phone can run flowgraphs offline in this app.'
+    : 'This phone cannot run flowgraphs offline in this app (see the facts below) — try "Open in Chrome" instead.';
+  verdictEl.className = 'gr-verdict ' + (good ? 'ok' : 'bad');
+  fact('workers that started and answered through Atomics', workersAnswered + ' / 24');
+  fact('fixed calculation, 1 thread', t1.toFixed(0) + ' ms');
+  fact('fixed calculation, 4 threads', isNaN(t4) ? 'n/a (no SharedArrayBuffer)' : t4.toFixed(0) + ' ms');
+  document.getElementById('raw').textContent = JSON.stringify(report, null, 2);
+}
+
+async function runWorkerChecks() {
+  if (typeof SharedArrayBuffer === 'undefined') return finish(0, computeOneThread(), NaN);
+  // 24 workers, each waiting on its own slot until this thread notifies it.
+  const N = 24;
+  const sab = new SharedArrayBuffer(N * 4);
+  const i32 = new Int32Array(sab);
+  let answered = 0;
+  const workers = [];
+  const waits = [];
+  for (let i = 0; i < N; i++) {
+    const w = new Worker('/app/check-worker.js');
+    workers.push(w);
+    waits.push(new Promise(resolve => {
+      const to = setTimeout(() => resolve(), 4200);
+      w.onmessage = (e) => {
+        clearTimeout(to);
+        if (e.data.type === 'pong' && e.data.res === 'ok') answered++;
+        resolve();
+      };
+    }));
+    w.postMessage({ type: 'ping', sab, index: i });
+  }
+  setTimeout(() => { for (let i = 0; i < N; i++) { Atomics.store(i32, i, 1); Atomics.notify(i32, i, 1); } }, 300);
+  await Promise.all(waits);
+  workers.forEach(w => w.terminate());
+
+  const t1 = computeOneThread();
+  const t4 = await computeFourThreads();
+  finish(answered, t1, t4);
+}
+
+const CALC_N = 30_000_000; // fixed workload, same on both runs
+function computeOneThread() {
+  const t0 = performance.now();
+  let sum = 0;
+  for (let i = 0; i < CALC_N; i++) sum += i * i;
+  return performance.now() - t0;
+}
+function computeFourThreads() {
+  const t0 = performance.now();
+  const chunk = Math.ceil(CALC_N / 4);
+  const jobs = [];
+  for (let t = 0; t < 4; t++) {
+    const start = t * chunk, end = Math.min(CALC_N, start + chunk);
+    const w = new Worker('/app/check-worker.js');
+    jobs.push(new Promise(resolve => {
+      w.onmessage = (e) => { if (e.data.type === 'computeDone') { w.terminate(); resolve(); } };
+      w.postMessage({ type: 'compute', start, end });
+    }));
+  }
+  return Promise.all(jobs).then(() => performance.now() - t0);
+}
+
+runWorkerChecks();
+
+document.getElementById('copy').onclick = async () => {
+  const text = JSON.stringify(report, null, 2);
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e2) {}
+    ta.remove();
+  }
+};
+</script>
+</body>
+</html>

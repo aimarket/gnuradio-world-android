@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DESIGN.md section 8.1/8.2/8.3: the library both apps depend on. Declares
+     RadioActivity and ServeService in process ":radio" by default - the
+     standalone app's own manifest overrides that back to its normal process
+     (see app/app/src/main/AndroidManifest.xml); an app that embeds the library
+     keeps it, so a crash here never touches the rest of that app and the memory
+     is given back on close.
+     Not exported here: whichever app hosts this exports RadioActivity (or a
+     small subclass of it) as its own launcher. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Needed even for 127.0.0.1 (DESIGN.md section 3). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+        <activity
+            android:name="local.gnuradioworld.RadioActivity"
+            android:exported="false"
+            android:process=":radio"
+            android:theme="@style/Theme.Radio"
+            android:launchMode="singleTop"
+            android:enableOnBackInvokedCallback="false"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density|fontScale" />
+
+        <!-- DESIGN.md section 3: owns LocalServer while Chrome shows a flowgraph
+             (route B). SPECIAL_USE is the closest FGS type to "this device's own
+             loopback web server"; dataSync/mediaProjection etc. don't fit. -->
+        <service
+            android:name="local.gnuradioworld.ServeService"
+            android:exported="false"
+            android:process=":radio"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Serves packaged GNU Radio World files to Chrome over 127.0.0.1." />
+        </service>
+    </application>
+</manifest>

@@ -1,0 +1,117 @@
+/* Shared by every page in web/ (served as /app/ -- DESIGN.md 8.1, 8.5).
+   Material-3-shaped surfaces, pill buttons, an outline/surface-container
+   pair, light+dark via color-scheme, with its own small token set. */
+:root {
+  color-scheme: light dark;
+  --gr-bg: #fbfbfa; --gr-surface: #f1f2ee; --gr-on-surface: #1a1c18;
+  --gr-on-surface-variant: #45483e; --gr-outline: #767a6d; --gr-outline-variant: #c6c9ba;
+  --gr-primary: #2a6f5c; --gr-on-primary: #ffffff;
+  --gr-danger: #8a3330; --gr-radius-m: 12px; --gr-radius-full: 999px;
+  --gr-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --gr-bg: #111310; --gr-surface: #1d201a; --gr-on-surface: #e3e4dc;
+    --gr-on-surface-variant: #c5c8b8; --gr-outline: #8f9385; --gr-outline-variant: #42463a;
+    --gr-primary: #7fd9bd; --gr-on-primary: #00382d;
+    --gr-danger: #ffb4a9;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+/* A later rule setting its own `display` (the status paragraph below is also
+   .gr-why) would otherwise beat the UA stylesheet's [hidden], since a class
+   selector outranks a bare attribute one at equal specificity. */
+[hidden] { display: none !important; }
+body {
+  font: 15px/1.45 var(--gr-font); background: var(--gr-bg); color: var(--gr-on-surface);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+/* The page is drawn under the clock: keep that strip clear when the list scrolls. */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--gr-bg); z-index: 1; }
+main { max-width: 480px; margin: 0 auto; padding: 16px 16px 32px; }
+h1 { font-size: 1.4em; margin: 4px 0 2px; }
+h2 { font-size: 1em; margin: 0 0 8px; }
+p.lede { color: var(--gr-on-surface-variant); margin-top: 2px; }
+a { color: var(--gr-primary); }
+
+.gr-card {
+  background: var(--gr-surface); border: 1px solid var(--gr-outline-variant);
+  border-radius: var(--gr-radius-m); padding: 14px 16px; margin: 0 0 14px;
+}
+.gr-card > :last-child { margin-bottom: 0; }
+
+.gr-btn, button.gr-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 48px; min-width: 48px; padding: 0 18px; border-radius: var(--gr-radius-full);
+  border: 1px solid var(--gr-outline); background: transparent; color: var(--gr-primary);
+  font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+}
+.gr-btn.gr-btn-filled { background: var(--gr-primary); border-color: var(--gr-primary); color: var(--gr-on-primary); }
+.gr-btn[disabled], .gr-btn.gr-btn-disabled { opacity: .55; cursor: default; pointer-events: none; }
+.gr-btn-small { min-height: 40px; padding: 0 14px; font-size: .9em; }
+
+.gr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* ---- the start page's list: folded groups of rows. A row runs its flowgraph; the dots at its end hold the rest. */
+.gr-wide { width: 100%; margin: 6px 0; }
+.gr-notice { background: var(--gr-surface); border-radius: var(--gr-radius-m); padding: 12px 14px; }
+.gr-cat { border-top: 1px solid var(--gr-outline-variant); }
+.gr-cat:last-of-type { border-bottom: 1px solid var(--gr-outline-variant); }
+.gr-cat summary { min-height: 56px; display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; font-weight: 600; font-size: 1.05em; }
+.gr-cat summary::-webkit-details-marker { display: none; }
+.gr-cat summary::before {
+  content: ""; flex: none; width: 7px; height: 7px; margin-left: 2px; border: solid var(--gr-on-surface-variant);
+  border-width: 0 2px 2px 0; transform: rotate(-45deg);
+}
+.gr-cat[open] > summary::before { transform: rotate(45deg); }
+.gr-count { margin-left: auto; font-weight: 400; font-size: .85em; color: var(--gr-on-surface-variant); }
+.gr-cat > .gr-why { margin: 0 0 8px 21px; }
+.gr-item { display: flex; align-items: stretch; margin: 0 -8px; }
+.gr-item:last-child { margin-bottom: 12px; }
+.gr-open { flex: 1; min-width: 0; min-height: 52px; padding: 8px 8px 8px 29px; display: flex; flex-direction: column; justify-content: center; }
+.gr-more { flex: none; width: 48px; display: grid; place-items: center; }
+.gr-open, .gr-more { border: 0; border-radius: var(--gr-radius-m); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.gr-more { color: var(--gr-on-surface-variant); }
+.gr-open:active, .gr-more:active { background: var(--gr-surface); }
+.gr-name { font-weight: 500; }
+.gr-note { font-size: .87em; color: var(--gr-primary); }
+.gr-desc { font-size: .87em; color: var(--gr-on-surface-variant); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.gr-why { font-size: .87em; color: var(--gr-on-surface-variant); }
+.gr-about { padding: 0 0 12px 21px; font-size: .93em; color: var(--gr-on-surface-variant); }
+.gr-about p { margin: 0 0 8px; }
+.gr-about a { display: inline-flex; align-items: center; min-height: 48px; margin-right: 20px; font-weight: 600; }
+
+.gr-search { margin: 10px 0 14px; }
+.gr-search input {
+  display: block; width: 100%; min-height: 52px; padding: 0 20px; font: 16px var(--gr-font);
+  color: var(--gr-on-surface); background: var(--gr-surface); border: 0; border-radius: var(--gr-radius-full);
+}
+:focus-visible { outline: 2px solid var(--gr-primary); outline-offset: 2px; }
+
+dialog#more {
+  position: fixed; inset: auto 0 0; width: 100%; max-width: 512px; max-height: 85vh; margin: 0 auto; overflow: auto;
+  border: 0; border-radius: 24px 24px 0 0; padding: 22px 20px calc(16px + env(safe-area-inset-bottom));
+  background: var(--gr-bg); color: var(--gr-on-surface);
+}
+dialog#more::backdrop { background: rgb(0 0 0 / .45); }
+dialog#more h2 { font-size: 1.2em; margin: 0 0 6px; }
+dialog#more p { margin: 0 0 14px; color: var(--gr-on-surface-variant); }
+
+.gr-verdict { font-weight: 600; padding: 12px 14px; border-radius: var(--gr-radius-m); margin: 10px 0; }
+.gr-verdict.ok { background: #16542f; color: #d6ffe4; }
+.gr-verdict.bad { background: #632323; color: #ffd9d4; }
+@media (prefers-color-scheme: light) {
+  .gr-verdict.ok { background: #d6ffe4; color: #0a3b1d; }
+  .gr-verdict.bad { background: #ffd9d4; color: #541410; }
+}
+dl.gr-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: .9em; margin: 0 0 12px; }
+dl.gr-facts dt { color: var(--gr-on-surface-variant); }
+dl.gr-facts dd { margin: 0; }
+pre.gr-raw { white-space: pre-wrap; word-break: break-all; font-size: .72em; opacity: .75; }
+
+.gr-foot { margin-top: 28px; font-size: .82em; color: var(--gr-on-surface-variant); }
+.gr-foot a { margin-right: 10px; }
+
+nav.gr-top { display: flex; align-items: center; min-height: 48px; margin-bottom: 4px; }
+nav.gr-top a { text-decoration: none; font-weight: 600; min-height: 48px; display: inline-flex; align-items: center; }

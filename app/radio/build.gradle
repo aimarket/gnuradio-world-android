@@ -1,0 +1,24 @@
+apply plugin: 'com.android.library'
+
+// DESIGN.md section 8.1: the Android library both apps depend on --
+// RadioActivity, SiteFiles, ByteRange, CoiHeaders, LocalServer, ServeService
+// -- plus the packaged site (assets/site/, DESIGN.md section 8.4's
+// gnuradio.aar). build-apk.sh fills assets/site/ before either app builds;
+// it is generated, not checked in (see .gitignore).
+android {
+    namespace = "local.gnuradioworld"
+    compileSdk = 36
+    defaultConfig {
+        minSdkVersion 29
+        targetSdkVersion 36
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "androidx.webkit:webkit:1.18.0"
+    implementation "androidx.core:core:1.13.1"
+}
